@@ -28,6 +28,7 @@ function sections(): Record<string, Entry[]> {
     ["/genealogias", 0.8],
     ["/cronologia", 0.8],
     ["/lugares", 0.8],
+    ["/arbol", 0.8],
     ["/parentesco", 0.8],
     ["/planes", 0.7],
     ["/colecciones", 0.6],

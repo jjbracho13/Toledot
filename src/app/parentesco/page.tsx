@@ -126,6 +126,12 @@ export default async function KinshipPage({ searchParams }: Props) {
                 {graph.byId.get(a)?.name} → {graph.byId.get(b)?.name}
               </Link>
             ))}
+            <Link
+              href="/arbol"
+              className="chip border-accent/40 text-accent hover:border-accent hover:bg-accent-soft"
+            >
+              Ver árbol unificado
+            </Link>
           </div>
         </form>
 

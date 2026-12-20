@@ -257,13 +257,22 @@ export default async function HomePage() {
             title="Los grandes linajes de la Escritura"
             description="Sigue la cadena completa, generación por generación, desde el primer hombre hasta el Mesías."
             action={
-              <Link
-                href="/linajes"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
-              >
-                Todos los linajes
-                <ArrowRight className="size-4" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href="/arbol"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+                >
+                  Árbol unificado
+                  <ArrowRight className="size-4" />
+                </Link>
+                <Link
+                  href="/linajes"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+                >
+                  Todos los linajes
+                  <ArrowRight className="size-4" />
+                </Link>
+              </div>
             }
           />
           <div className="mt-7 grid gap-3 md:grid-cols-2 lg:grid-cols-3">

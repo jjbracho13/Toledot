@@ -24,7 +24,8 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **Línea de tiempo de coetáneos** para situar a cada personaje junto a quienes vivieron cerca de su época.
 - **Genealogías en paralelo** (`/genealogias`): compara varios linajes lado a lado, incluidos Mateo 1 y Lucas 3.
 - **Cronología con cuatro sistemas**: AM bíblico, Ussher, Septuaginta (LXX) y cronología arqueológica, con conmutador (`?sistema=`).
-- **Mapa esquemático de lugares** (`/lugares`) con filtro por región y fichas con citas.
+- **Mapa geográfico real** (`/lugares`) con Leaflet y OpenStreetMap, agrupación de marcadores (clústeres), popups con enlace a la ficha, filtro por región y vista esquemática SVG alternativa (`?mapa=esquematico`).
+- **Árbol genealógico unificado** (`/arbol`): red completa por generaciones con filtro por linaje, descendencia desde cualquier personaje, filtro por testamento y ruta destacada entre dos personajes.
 - **Calculadora de parentesco** (`/parentesco`): ruta más corta paso a paso entre dos personajes, con resumen de la relación.
 - **Ficha completa**: quién fue, significado del nombre, familia, antepasados, descendencia, datos vitales, linajes, lugares, citas y homónimos.
 - **Compartir**: copiar enlace, Web Share / compartir nativo, impresión con estilos propios e imagen Open Graph dinámica por personaje.
@@ -43,8 +44,8 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 - **Buscador global** (botón de la cabecera, `⌘K` / `Ctrl+K`) con sugerencias instantáneas y búsqueda local sin conexión.
 - **`/buscar` con dos modos**:
-  - **Personajes**: búsqueda tolerante a acentos y erratas (`pg_trgm` + normalización), filtros por testamento, género, edad y etiqueta.
-  - **Texto bíblico**: reconoce referencias como `Juan 3:16` o `Génesis 5` y busca palabras o frases en los 31 092 versículos; enlaza a BibleGateway RVR1960.
+  - **Personajes**: búsqueda tolerante a acentos y erratas (`pg_trgm` + normalización), filtros por testamento, género, edad y etiqueta, y ordenación por relevancia, nombre, nacimiento o longevidad.
+  - **Texto bíblico**: reconoce referencias como `Juan 3:16` o `Génesis 5` y busca palabras o frases en los 31 092 versículos; filtros por testamento y libro, resaltado de coincidencias, paginación de 25 resultados y enlace a BibleGateway RVR1960.
 - **Etiquetas populares** y filtro por etiqueta en el directorio (`/personajes?tag=rey`).
 - **Historial local de búsquedas** (últimas 8, guardado en el dispositivo, con opción de borrarlo).
 - **Enlaces cruzados** entre resultados de personajes y de texto bíblico.
@@ -53,8 +54,8 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 - **TypeScript estricto**, Drizzle ORM + postgres.js, Zod en servidor y Tailwind CSS v4.
 - **Validador de datos** (`npm run data:validate`): comprueba IDs únicos, referencias bíblicas válidas, padres/madres existentes, fechas coherentes, citas de lugares y planes.
-- **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico y utilidades).
-- **Pruebas de extremo a extremo** con Playwright (23 pruebas): portada, navegación, búsqueda de personajes y versículos, historial, temas, ficha, árbol, parentesco, cronología, genealogías, lugares, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
+- **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico, resaltado de búsqueda y utilidades).
+- **Pruebas de extremo a extremo** con Playwright (32 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
 - **Migración inicial Drizzle** en `drizzle/0000_init_toledot.sql` (11 tablas + extensión `pg_trgm` e índice de búsqueda).
 - **Integración continua** en `.github/workflows/ci.yml`: tipos, validación, tests, base de datos PostgreSQL 17, build y E2E.
 - **Copias de seguridad** con `scripts/backup.sh` y `scripts/restore.sh`.
@@ -243,13 +244,14 @@ npm run test:e2e        # requiere la app en http://localhost:3000
 | Ruta | Descripción |
 | --- | --- |
 | `/` | Portada con buscador, personaje destacado, linajes y accesos |
-| `/buscar` | Búsqueda de personajes o de texto bíblico (pestañas), etiquetas e historial |
+| `/buscar` | Búsqueda de personajes (con ordenación) o de texto bíblico (filtros, resaltado y paginación), etiquetas e historial |
 | `/personajes` | Directorio paginado con filtros por letra, testamento, género, edad y etiqueta |
 | `/persona/[slug]` | Ficha completa con árbol interactivo, coetáneos, notas y colecciones |
 | `/linajes`, `/linaje/[slug]` | Índice y cadena genealógica de un linaje |
 | `/genealogias` | Comparador de genealogías en paralelo |
 | `/cronologia` | Línea de tiempo con selector de sistema cronológico |
-| `/lugares` | Mapa esquemático y fichas de lugares |
+| `/lugares` | Mapa geográfico real (Leaflet/OSM), vista esquemática y fichas de lugares |
+| `/arbol` | Árbol genealógico unificado con filtros por linaje y ruta destacada |
 | `/parentesco` | Calculadora de parentesco entre dos personajes |
 | `/planes`, `/planes/[slug]` | Planes de estudio y progreso |
 | `/colecciones`, `/colecciones/[id]` | Colecciones propias y públicas |
@@ -277,7 +279,8 @@ src/
 │   ├── linajes/ linaje/[slug]/
 │   ├── genealogias/          # Comparador en paralelo
 │   ├── cronologia/           # Línea de tiempo con sistemas
-│   ├── lugares/              # Mapa esquemático y fichas
+│   ├── lugares/              # Mapa geográfico real + vista esquemática y fichas
+│   ├── arbol/                # Árbol genealógico unificado y rutas
 │   ├── parentesco/           # Calculadora de parentesco
 │   ├── planes/               # Planes de estudio
 │   ├── colecciones/          # Colecciones del usuario
@@ -316,6 +319,7 @@ src/
 │   ├── chronology.ts         # Sistemas cronológicos
 │   ├── kinship.ts            # Parentesco (BFS) y descripción
 │   ├── family-tree.ts        # Construcción de árboles
+│   ├── highlight.ts          # Resaltado de coincidencias sin acentos
 │   ├── i18n.ts               # Diccionario parcial es/en
 │   └── utils.ts              # Formato de citas, edades y fechas
 ├── scripts/

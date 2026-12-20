@@ -7,6 +7,7 @@ export function SearchFilters({
   gender = "",
   onlyAges = false,
   tag = "",
+  order = "",
 }: {
   action: string;
   q?: string;
@@ -14,6 +15,7 @@ export function SearchFilters({
   gender?: string;
   onlyAges?: boolean;
   tag?: string;
+  order?: string;
 }) {
   return (
     <form
@@ -69,13 +71,24 @@ export function SearchFilters({
           />
           Con edad
         </label>
+        <select
+          name="orden"
+          defaultValue={order}
+          className="h-10 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none focus:border-accent/50"
+          aria-label="Ordenar resultados"
+        >
+          <option value="">Relevancia</option>
+          <option value="nombre">Nombre (A–Z)</option>
+          <option value="nacimiento">Nacimiento (AM)</option>
+          <option value="longevidad">Mayor longevidad</option>
+        </select>
         <button
           type="submit"
           className="h-10 rounded-xl bg-accent px-4 text-sm font-semibold text-white transition hover:brightness-110"
         >
           Aplicar
         </button>
-        {(q || testament || gender || onlyAges || tag) && (
+        {(q || testament || gender || onlyAges || tag || order) && (
           <a
             href={action}
             className="grid size-9 place-items-center rounded-xl border border-line text-muted transition hover:text-brick"

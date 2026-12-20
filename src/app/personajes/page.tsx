@@ -11,6 +11,7 @@ export const metadata = { title: "Todos los personajes" };
 
 const PAGE_SIZE = 48;
 const LETTERS = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+const ORDER_VALUES = new Set(["", "nombre", "nacimiento", "longevidad"]);
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -26,6 +27,15 @@ export default async function PeoplePage({ searchParams }: { searchParams: Searc
   const onlyAges = pick(sp.edades) === "1";
   const letter = pick(sp.letra).toUpperCase();
   const tag = pick(sp.tag).trim();
+  const orderParam = pick(sp.orden);
+  const order = ORDER_VALUES.has(orderParam) ? orderParam : "";
+  const orderBy = (order === "nombre"
+    ? "name"
+    : order === "nacimiento"
+      ? "birth"
+      : order === "longevidad"
+        ? "longevity"
+        : undefined) as "relevance" | "name" | "birth" | "longevity" | undefined;
   const page = Math.max(1, Number.parseInt(pick(sp.page) || "1", 10) || 1);
 
   const [all, popularTags] = await Promise.all([
@@ -35,6 +45,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Searc
       gender: gender || undefined,
       onlyAges,
       tag: tag || undefined,
+      orderBy,
       limit: 500,
     }),
     getPopularTags(18),
@@ -56,6 +67,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Searc
     if (onlyAges) params.set("edades", "1");
     if (letter) params.set("letra", letter);
     if (tag) params.set("tag", tag);
+    if (order) params.set("orden", order);
     for (const [key, value] of Object.entries(overrides)) {
       if (value === undefined) params.delete(key);
       else params.set(key, value);
@@ -78,6 +90,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Searc
           gender={gender}
           onlyAges={onlyAges}
           tag={tag}
+          order={order}
         />
       </PageHeader>
 

@@ -355,6 +355,7 @@ export async function listPeople(
     gender?: string;
     onlyAges?: boolean;
     tag?: string;
+    orderBy?: "relevance" | "name" | "birth" | "longevity";
     limit?: number;
   } = {},
 ): Promise<Person[]> {
@@ -373,14 +374,27 @@ export async function listPeople(
   const base = db.select().from(people);
   const filtered = conditions.length > 0 ? base.where(and(...conditions)) : base;
 
-  if (query.length >= 2) {
+  const order = options.orderBy ?? (query.length >= 2 ? "relevance" : "name");
+  const limit = options.limit ?? 500;
+
+  if (order === "birth") {
+    return filtered
+      .orderBy(sql`${people.birthYear} ASC NULLS LAST`, asc(people.name))
+      .limit(limit) as Promise<Person[]>;
+  }
+  if (order === "longevity") {
+    return filtered
+      .orderBy(sql`${people.ageAtDeath} DESC NULLS LAST`, asc(people.name))
+      .limit(limit) as Promise<Person[]>;
+  }
+  if (order === "relevance" && query.length >= 2) {
     const { score } = searchConditions(query);
     return filtered
       .orderBy(desc(score), asc(people.name))
-      .limit(options.limit ?? 500) as Promise<Person[]>;
+      .limit(limit) as Promise<Person[]>;
   }
 
-  return filtered.orderBy(asc(people.name)).limit(options.limit ?? 500) as Promise<Person[]>;
+  return filtered.orderBy(asc(people.name)).limit(limit) as Promise<Person[]>;
 }
 
 export async function getFeaturedPeople(limit = 6): Promise<Person[]> {
@@ -544,12 +558,35 @@ export type VerseSearchResult = {
   text: string;
 };
 
+export type VerseSearchOptions = {
+  limit?: number;
+  offset?: number;
+  testament?: "AT" | "NT";
+  bookId?: string;
+};
+
+export type VerseSearchResponse = {
+  mode: "referencia" | "texto";
+  reference?: string;
+  results: VerseSearchResult[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+const MAX_VERSE_PAGE_SIZE = 100;
+
 export async function searchVerses(
   query: string,
-  limit = 40,
-): Promise<{ mode: "referencia" | "texto"; reference?: string; results: VerseSearchResult[] }> {
+  options: number | VerseSearchOptions = {},
+): Promise<VerseSearchResponse> {
+  const opts: VerseSearchOptions = typeof options === "number" ? { limit: options } : options;
+  const limit = Math.min(MAX_VERSE_PAGE_SIZE, Math.max(1, opts.limit ?? 40));
+  const offset = Math.max(0, opts.offset ?? 0);
   const trimmed = query.trim();
-  if (trimmed.length < 2) return { mode: "texto", results: [] };
+  if (trimmed.length < 2) {
+    return { mode: "texto", results: [], total: 0, limit, offset };
+  }
 
   const { getBibleBooks } = await import("@/data/bible");
   const books = getBibleBooks();
@@ -574,11 +611,11 @@ export async function searchVerses(
           : verseStartPart
             ? Math.min(chapterText.length, start + 8)
             : chapterText.length;
-        const results: VerseSearchResult[] = [];
+        const all: VerseSearchResult[] = [];
         for (let verse = start; verse <= end; verse++) {
           const text = chapterText[verse - 1];
           if (text == null) continue;
-          results.push({
+          all.push({
             book: book.name,
             bookId: book.id,
             testament: book.testament,
@@ -587,40 +624,64 @@ export async function searchVerses(
             text,
           });
         }
+        const filtered = all.filter(
+          (row) =>
+            (!opts.testament || row.testament === opts.testament) &&
+            (!opts.bookId || row.bookId === opts.bookId),
+        );
         return {
           mode: "referencia",
           reference: `${book.name} ${chapter}${verseStartPart ? `:${start}${verseEndPart ? `-${end}` : verseStartPart && !verseEndPart ? `-${end}` : ""}` : ""}`,
-          results: results.slice(0, limit),
+          results: filtered.slice(offset, offset + limit),
+          total: filtered.length,
+          limit,
+          offset,
         };
       }
     }
   }
 
-  // 2) Búsqueda de texto libre en los versículos.
+  // 2) Búsqueda de texto libre en los versículos, con filtros y paginación.
   const like = `%${escapeLike(trimmed)}%`;
-  const rows = await db
-    .select()
-    .from(verses)
-    .where(sql`${verses.text} ILIKE ${like}`)
-    .limit(Math.min(120, limit * 3));
-  const order = new Map(books.map((book) => [book.name, book.order]));
-  const results = rows
-    .sort((a, b) => {
-      const bookDiff = (order.get(a.book) ?? 999) - (order.get(b.book) ?? 999);
-      if (bookDiff !== 0) return bookDiff;
-      if (a.chapter !== b.chapter) return a.chapter - b.chapter;
-      return a.verse - b.verse;
-    })
-    .slice(0, limit)
-    .map((row) => ({
-      book: row.book,
-      bookId: row.bookId,
-      testament: row.testament,
-      chapter: row.chapter,
-      verse: row.verse,
-      text: row.text,
-    }));
-  return { mode: "texto", results };
+  const conditions = [sql`${verses.text} ILIKE ${like}`];
+  if (opts.testament) conditions.push(eq(verses.testament, opts.testament));
+  if (opts.bookId) conditions.push(eq(verses.bookId, opts.bookId));
+  const where = and(...conditions);
+
+  const [countRow, rows] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(verses)
+      .where(where),
+    (async () => {
+      // Orden canónico (libro, capítulo, versículo) para que la paginación sea estable.
+      const bookCases = books.map((book, index) => sql`when ${book.id} then ${index}`);
+      const bookOrder = sql`case ${verses.bookId} ${sql.join(bookCases, sql` `)} else 999 end`;
+      return db
+        .select()
+        .from(verses)
+        .where(where)
+        .orderBy(bookOrder, asc(verses.chapter), asc(verses.verse))
+        .limit(limit)
+        .offset(offset);
+    })(),
+  ]);
+
+  const results = rows.map((row) => ({
+    book: row.book,
+    bookId: row.bookId,
+    testament: row.testament,
+    chapter: row.chapter,
+    verse: row.verse,
+    text: row.text,
+  }));
+  return {
+    mode: "texto",
+    results,
+    total: Number(countRow[0]?.count ?? results.length),
+    limit,
+    offset,
+  };
 }
 
 export async function getPopularTags(limit = 14): Promise<{ tag: string; count: number }[]> {

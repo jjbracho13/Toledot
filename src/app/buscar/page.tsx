@@ -1,12 +1,16 @@
 import Link from "next/link";
 import {
   BookOpenText,
+  ChevronLeft,
+  ChevronRight,
   CornerDownLeft,
   ExternalLink,
   Search,
   SearchX,
   Users,
+  X,
 } from "lucide-react";
+import { getBibleBooks } from "@/data/bible";
 import { getPopularTags, listPeople, searchVerses } from "@/lib/queries";
 import { PersonCard } from "@/components/person-card";
 import { SearchFilters } from "@/components/search-filters";
@@ -16,9 +20,13 @@ import {
 } from "@/components/search-history";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { HeroSearch } from "@/components/hero-search";
+import { HighlightedText } from "@/components/highlighted-text";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Buscar en la Biblia" };
+
+const VERSE_PAGE_SIZE = 25;
+const ORDER_VALUES = new Set(["", "nombre", "nacimiento", "longevidad"]);
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -43,23 +51,73 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const gender = pick(sp.genero);
   const onlyAges = pick(sp.edades) === "1";
   const tag = pick(sp.tag).trim();
+  const orderParam = pick(sp.orden);
+  const order = ORDER_VALUES.has(orderParam) ? orderParam : "";
+  const orderBy = (order === "nombre"
+    ? "name"
+    : order === "nacimiento"
+      ? "birth"
+      : order === "longevidad"
+        ? "longevity"
+        : undefined) as "relevance" | "name" | "birth" | "longevity" | undefined;
+  const validTestament = testament === "AT" || testament === "NT" ? testament : "";
+  const books = getBibleBooks();
+  const bookParam = pick(sp.libro).trim();
+  const validBook = books.some((book) => book.id === bookParam) ? bookParam : "";
+  let versePage = Math.max(1, Number.parseInt(pick(sp.pagina) || "1", 10) || 1);
 
-  const [results, verseSearch, popularTags] = await Promise.all([
+  const [results, initialVerseSearch, popularTags] = await Promise.all([
     tipo === "personajes" && q
       ? listPeople({
           q,
-          testament: testament === "AT" || testament === "NT" ? testament : undefined,
+          testament: validTestament || undefined,
           gender: gender || undefined,
           onlyAges,
           tag: tag || undefined,
+          orderBy,
           limit: 80,
         })
       : Promise.resolve([]),
-    tipo === "versiculos" && q ? searchVerses(q, 50) : Promise.resolve(null),
+    tipo === "versiculos" && q
+      ? searchVerses(q, {
+          limit: VERSE_PAGE_SIZE,
+          offset: (versePage - 1) * VERSE_PAGE_SIZE,
+          testament: validTestament || undefined,
+          bookId: validBook || undefined,
+        })
+      : Promise.resolve(null),
     getPopularTags(16),
   ]);
 
+  // Si la página pedida queda fuera de rango, mostrar la última página válida.
+  let verseSearch = initialVerseSearch;
+  if (
+    verseSearch &&
+    verseSearch.total > 0 &&
+    verseSearch.offset >= verseSearch.total
+  ) {
+    versePage = Math.max(1, Math.ceil(verseSearch.total / VERSE_PAGE_SIZE));
+    verseSearch = await searchVerses(q, {
+      limit: VERSE_PAGE_SIZE,
+      offset: (versePage - 1) * VERSE_PAGE_SIZE,
+      testament: validTestament || undefined,
+      bookId: validBook || undefined,
+    });
+  }
+
   const verseResults = verseSearch?.results ?? [];
+  const verseTotal = verseSearch?.total ?? 0;
+  const verseTotalPages = Math.max(1, Math.ceil(verseTotal / VERSE_PAGE_SIZE));
+  const verseHasFilters = Boolean(validTestament || validBook);
+  const activeBook = books.find((book) => book.id === validBook);
+  const verseHref = (page: number) => {
+    const params = new URLSearchParams({ tipo: "versiculos", q });
+    if (validTestament) params.set("testamento", validTestament);
+    if (validBook) params.set("libro", validBook);
+    if (page > 1) params.set("pagina", String(page));
+    return `/buscar?${params.toString()}`;
+  };
+  const verseFilterResetHref = `/buscar?tipo=versiculos&q=${encodeURIComponent(q)}`;
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
       active ? "bg-accent text-white shadow-sm" : "text-muted hover:bg-surface-2 hover:text-fg"
@@ -102,26 +160,91 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         </div>
 
         {tipo === "versiculos" ? (
-          <form action="/buscar" method="get" className="card flex flex-col gap-3 p-3 md:flex-row md:items-center">
+          <form action="/buscar" method="get" className="card space-y-2 p-3">
             <input type="hidden" name="tipo" value="versiculos" />
-            <div className="flex flex-1 items-center gap-2 rounded-xl border border-line bg-bg/60 px-3">
-              <BookOpenText className="size-4 shrink-0 text-accent" />
-              <input
-                type="search"
-                name="q"
-                defaultValue={q}
-                placeholder="Referencia o frase: «Juan 3:16», «pastor», «misericordia»…"
-                className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted/70"
-                aria-label="Buscar en el texto bíblico"
-              />
+            <div className="flex flex-col gap-2 md:flex-row md:items-center">
+              <div className="flex flex-1 items-center gap-2 rounded-xl border border-line bg-bg/60 px-3">
+                <BookOpenText className="size-4 shrink-0 text-accent" />
+                <input
+                  type="search"
+                  name="q"
+                  defaultValue={q}
+                  placeholder="Referencia o frase: «Juan 3:16», «pastor», «misericordia»…"
+                  className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted/70"
+                  aria-label="Buscar en el texto bíblico"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  name="testamento"
+                  defaultValue={validTestament}
+                  className="h-10 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none focus:border-accent/50"
+                  aria-label="Filtrar por testamento"
+                >
+                  <option value="">Toda la Biblia</option>
+                  <option value="AT">Antiguo Testamento</option>
+                  <option value="NT">Nuevo Testamento</option>
+                </select>
+                <select
+                  name="libro"
+                  defaultValue={validBook}
+                  className="h-10 max-w-44 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none focus:border-accent/50"
+                  aria-label="Filtrar por libro"
+                >
+                  <option value="">Todos los libros</option>
+                  <optgroup label="Antiguo Testamento">
+                    {books
+                      .filter((book) => book.testament === "AT")
+                      .map((book) => (
+                        <option key={book.id} value={book.id}>
+                          {book.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                  <optgroup label="Nuevo Testamento">
+                    {books
+                      .filter((book) => book.testament === "NT")
+                      .map((book) => (
+                        <option key={book.id} value={book.id}>
+                          {book.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                </select>
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white transition hover:brightness-110"
+                >
+                  <Search className="size-4" />
+                  Buscar en la Biblia
+                </button>
+                {(q || verseHasFilters) && (
+                  <a
+                    href="/buscar?tipo=versiculos"
+                    className="grid size-10 place-items-center rounded-xl border border-line text-muted transition hover:text-brick"
+                    aria-label="Limpiar búsqueda y filtros"
+                  >
+                    <X className="size-4" />
+                  </a>
+                )}
+              </div>
             </div>
-            <button
-              type="submit"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white transition hover:brightness-110"
-            >
-              <Search className="size-4" />
-              Buscar en la Biblia
-            </button>
+            {verseHasFilters && q && (
+              <p className="px-1 text-[11px] text-muted">
+                Filtros activos:{" "}
+                {validTestament && (
+                  <span className="font-semibold text-fg">
+                    {validTestament === "AT" ? "Antiguo Testamento" : "Nuevo Testamento"}
+                  </span>
+                )}
+                {validTestament && validBook ? " · " : ""}
+                {activeBook && <span className="font-semibold text-fg">{activeBook.name}</span>}
+                {" · "}
+                <a href={verseFilterResetHref} className="font-semibold text-accent hover:underline">
+                  quitar filtros
+                </a>
+              </p>
+            )}
           </form>
         ) : q ? (
           <SearchFilters
@@ -131,6 +254,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
             gender={gender}
             onlyAges={onlyAges}
             tag={tag}
+            order={order}
           />
         ) : (
           <div className="max-w-2xl">
@@ -194,26 +318,52 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
             </div>
           ) : verseResults.length === 0 ? (
             <EmptyState
-              title={`Sin versículos para «${q}»`}
-              description="Comprueba la referencia (por ejemplo, «Juan 3:16») o prueba con una palabra más corta. La búsqueda de texto libre requiere al menos 2 caracteres."
+              title={
+                verseHasFilters
+                  ? `Sin versículos para «${q}» con estos filtros`
+                  : `Sin versículos para «${q}»`
+              }
+              description={
+                verseHasFilters
+                  ? "Prueba a quitar el filtro de testamento o de libro, o revisa la referencia y la ortografía."
+                  : "Comprueba la referencia (por ejemplo, «Juan 3:16») o prueba con una palabra más corta. La búsqueda de texto libre requiere al menos 2 caracteres."
+              }
               action={
-                <Link
-                  href="/buscar?tipo=versiculos"
-                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white"
-                >
-                  <SearchX className="size-4" />
-                  Nueva búsqueda bíblica
-                </Link>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {verseHasFilters && (
+                    <Link
+                      href={verseFilterResetHref}
+                      className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white"
+                    >
+                      <SearchX className="size-4" />
+                      Quitar filtros
+                    </Link>
+                  )}
+                  <Link
+                    href="/buscar?tipo=versiculos"
+                    className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
+                      verseHasFilters
+                        ? "border border-line text-muted transition hover:border-accent/40 hover:text-accent"
+                        : "bg-accent text-white"
+                    }`}
+                  >
+                    <SearchX className="size-4" />
+                    Nueva búsqueda bíblica
+                  </Link>
+                </div>
               }
             />
           ) : (
             <>
               <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted">
-                  <strong className="text-fg">{verseResults.length}</strong>{" "}
-                  {verseResults.length === 1 ? "versículo" : "versículos"}
+                  <strong className="text-fg">{verseTotal}</strong>{" "}
+                  {verseTotal === 1 ? "versículo" : "versículos"}
                   {verseSearch?.mode === "referencia" && verseSearch.reference
                     ? ` en ${verseSearch.reference}`
+                    : ""}
+                  {verseTotal > verseResults.length
+                    ? ` · mostrando ${verseSearch?.offset != null ? verseSearch.offset + 1 : 1}–${(verseSearch?.offset ?? 0) + verseResults.length}`
                     : ""}{" "}
                   ·{" "}
                   <span className="text-xs">
@@ -259,11 +409,55 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                       </div>
                     </div>
                     <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
-                      {verse.text}
+                      {verseSearch?.mode === "texto" ? (
+                        <HighlightedText text={verse.text} query={q} />
+                      ) : (
+                        verse.text
+                      )}
                     </p>
                   </li>
                 ))}
               </ol>
+              {verseTotalPages > 1 && (
+                <nav
+                  className="mt-6 flex flex-wrap items-center justify-between gap-3"
+                  aria-label="Paginación de versículos"
+                >
+                  {versePage > 1 ? (
+                    <Link
+                      href={verseHref(versePage - 1)}
+                      rel="prev"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition hover:border-accent/40 hover:text-accent"
+                    >
+                      <ChevronLeft className="size-4" />
+                      Anterior
+                    </Link>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-line/60 px-3 py-2 text-sm text-muted/50">
+                      <ChevronLeft className="size-4" />
+                      Anterior
+                    </span>
+                  )}
+                  <span className="text-xs text-muted">
+                    Página <strong className="text-fg">{versePage}</strong> de {verseTotalPages}
+                  </span>
+                  {versePage < verseTotalPages ? (
+                    <Link
+                      href={verseHref(versePage + 1)}
+                      rel="next"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition hover:border-accent/40 hover:text-accent"
+                    >
+                      Siguiente
+                      <ChevronRight className="size-4" />
+                    </Link>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-line/60 px-3 py-2 text-sm text-muted/50">
+                      Siguiente
+                      <ChevronRight className="size-4" />
+                    </span>
+                  )}
+                </nav>
+              )}
               {verseSearch?.mode === "referencia" && (
                 <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
                   <CornerDownLeft className="size-3.5" />
