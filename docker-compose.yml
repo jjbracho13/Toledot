@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: toledot-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: toledot
+      POSTGRES_PASSWORD: toledot
+      POSTGRES_DB: toledot
+    ports:
+      - "5433:5432"
+    volumes:
+      - toledot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toledot -d toledot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  seed:
+    build:
+      context: .
+      target: seeder
+    container_name: toledot-seed
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://toledot:toledot@db:5432/toledot
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    container_name: toledot-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://toledot:toledot@db:5432/toledot
+      AUTH_SECRET: ${AUTH_SECRET:-cambia-este-secreto-en-produccion}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+
+volumes:
+  toledot_pgdata:

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf6ea" />
+      <stop offset="1" stop-color="#efe4cf" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b5822e" />
+      <stop offset="1" stop-color="#8a3a2c" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#paper)" />
+  <g opacity="0.5">
+    <circle cx="1040" cy="90" r="220" fill="#95671c" opacity="0.06" />
+    <circle cx="120" cy="580" r="260" fill="#8a3a2c" opacity="0.05" />
+  </g>
+
+  <g transform="translate(84 78)">
+    <rect width="74" height="74" rx="18" fill="#f1e4c4" stroke="#95671c" stroke-opacity="0.35" />
+    <g transform="translate(13 13)" stroke="url(#gold)" stroke-width="3.6" stroke-linecap="round" fill="none">
+      <path d="M24 46V27" />
+      <path d="M24 32c0-8 6-13 13-13" />
+      <path d="M24 32c0-8-6-13-13-13" />
+    </g>
+    <circle cx="37" cy="17" r="5.4" fill="#95671c" />
+    <circle cx="24" cy="15" r="4" fill="#95671c" opacity="0.8" />
+    <circle cx="50" cy="15" r="4" fill="#95671c" opacity="0.8" />
+
+    <text x="94" y="34" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="700" fill="#241d14">Toledot</text>
+    <text x="95" y="62" font-family="Helvetica, Arial, sans-serif" font-size="15" letter-spacing="4.4" fill="#6d6150">GENEALOGÍAS BÍBLICAS</text>
+  </g>
+
+  <text x="84" y="286" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="700" fill="#241d14">Toda la genealogía</text>
+  <text x="84" y="366" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="700" fill="#241d14">de la Biblia,</text>
+  <text x="84" y="446" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="700" fill="#95671c">en un solo lugar.</text>
+
+  <text x="86" y="512" font-family="Helvetica, Arial, sans-serif" font-size="23" fill="#6d6150">417 personajes · 722 citas · 8 linajes · edades y cronología</text>
+
+  <g transform="translate(930 400)" stroke="url(#gold)" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.85">
+    <path d="M80 150V78" />
+    <path d="M80 96c0-34 26-54 58-54" />
+    <path d="M80 96c0-34-26-54-58-54" />
+    <path d="M80 124c0-22 18-36 40-36" />
+    <path d="M80 124c0-22-18-36-40-36" />
+  </g>
+  <g fill="#95671c" opacity="0.9">
+    <circle cx="1010" cy="426" r="18" />
+    <circle cx="950" cy="418" r="13" />
+    <circle cx="1070" cy="418" r="13" />
+    <circle cx="960" cy="490" r="9" />
+    <circle cx="1060" cy="490" r="9" />
+  </g>
+
+  <rect x="84" y="556" width="1032" height="1" fill="#ddd1ba" />
+  <text x="84" y="594" font-family="Georgia, 'Times New Roman', serif" font-size="19" font-style="italic" fill="#6d6150">«Estas son las generaciones…» — Génesis 2:4</text>
+</svg>

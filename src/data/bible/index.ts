@@ -1,0 +1,96 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
+
+import { BIBLE_VERSION } from "@/lib/bible-meta";
+
+export { BIBLE_VERSION } from "@/lib/bible-meta";
+
+export type BibleBook = {
+  order: number;
+  id: string;
+  name: string;
+  slug: string;
+  testament: "AT" | "NT";
+  chapters: string[][];
+};
+
+export type BibleVerseRow = {
+  book: string;
+  bookId: string;
+  testament: "AT" | "NT";
+  chapter: number;
+  verse: number;
+  text: string;
+  version: string;
+};
+
+type RawBible = {
+  nombre: string;
+  abreviatura: string;
+  libros: {
+    orden: number;
+    id: string;
+    nombre: string;
+    slug: string;
+    testamento: "AT" | "NT";
+    capitulos: string[][];
+  }[];
+};
+
+let cached: RawBible | null = null;
+
+function loadRaw(): RawBible {
+  if (cached) return cached;
+  // En producción standalone el archivo se copia gracias a
+  // outputFileTracingIncludes (ver next.config.ts).
+  const candidates = [
+    process.env.TOLEDOT_BIBLE_PATH,
+    resolve(process.cwd(), "src/data/bible/rv-sdv.json.gz"),
+    resolve(process.cwd(), ".next/standalone/src/data/bible/rv-sdv.json.gz"),
+  ].filter((candidate): candidate is string => Boolean(candidate));
+  const biblePath = candidates.find((candidate) => existsSync(candidate));
+  if (!biblePath) {
+    throw new Error(
+      `No se encontró el texto bíblico embebido (rv-sdv.json.gz). Rutas probadas: ${candidates.join(", ")}`,
+    );
+  }
+  const compressed = readFileSync(biblePath);
+  cached = JSON.parse(gunzipSync(compressed).toString("utf8")) as RawBible;
+  return cached;
+}
+
+export function getBibleBooks(): BibleBook[] {
+  return loadRaw().libros.map((book) => ({
+    order: book.orden,
+    id: book.id,
+    name: book.nombre,
+    slug: book.slug,
+    testament: book.testamento,
+    chapters: book.capitulos,
+  }));
+}
+
+export function getBibleVerseRows(): BibleVerseRow[] {
+  const rows: BibleVerseRow[] = [];
+  for (const book of loadRaw().libros) {
+    book.capitulos.forEach((chapter, chapterIndex) => {
+      chapter.forEach((text, verseIndex) => {
+        rows.push({
+          book: book.nombre,
+          bookId: book.id,
+          testament: book.testamento,
+          chapter: chapterIndex + 1,
+          verse: verseIndex + 1,
+          text,
+          version: BIBLE_VERSION,
+        });
+      });
+    });
+  }
+  return rows;
+}
+
+export function bookSlugToName(): Map<string, string> {
+  return new Map(getBibleBooks().map((book) => [book.slug, book.name]));
+}

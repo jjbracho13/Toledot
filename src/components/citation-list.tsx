@@ -1,0 +1,133 @@
+import { BookOpen, ChevronDown, ExternalLink } from "lucide-react";
+import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL } from "@/lib/bible-meta";
+import { formatCitation } from "@/lib/utils";
+
+type CitationItem = {
+  id: number;
+  book: string;
+  chapter: number;
+  verseStart: number;
+  verseEnd: number | null;
+  note: string | null;
+  verses?: { verse: number; text: string }[];
+};
+
+export function CitationList({
+  citations,
+  compact = false,
+  showAttribution = true,
+}: {
+  citations: CitationItem[];
+  compact?: boolean;
+  showAttribution?: boolean;
+}) {
+  if (citations.length === 0) {
+    return (
+      <p className="text-sm text-muted">
+        Este personaje no tiene citas registradas todavía.
+      </p>
+    );
+  }
+
+  return (
+    <div>
+      <ul className={compact ? "space-y-1.5" : "space-y-2.5"}>
+        {citations.map((citation) => {
+          const reference = formatCitation(citation);
+          const verses = citation.verses ?? [];
+          const defaultOpen = verses.length > 0 && verses.length <= 3;
+          const firstVerse = verses[0];
+
+          return (
+            <li key={citation.id}>
+              <details
+                open={defaultOpen}
+                className="group rounded-xl border border-line/70 bg-surface/60 transition open:border-accent/35 open:bg-surface"
+              >
+                <summary className="flex cursor-pointer list-none items-start gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+                  <BookOpen className="mt-0.5 size-4 shrink-0 text-accent" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-base font-semibold text-fg group-hover:text-accent">
+                        {reference}
+                      </span>
+                      {verses.length === 0 && (
+                        <span className="text-[10px] font-medium uppercase tracking-wider text-muted/70">
+                          Texto no disponible
+                        </span>
+                      )}
+                    </span>
+                    {citation.note && (
+                      <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                        {citation.note}
+                      </span>
+                    )}
+                    {!defaultOpen && firstVerse && (
+                      <span className="mt-1 block truncate text-xs italic text-muted/90">
+                        «{firstVerse.text}»
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown className="mt-1 size-4 shrink-0 text-muted/60 transition group-open:rotate-180" />
+                </summary>
+
+                <div className="border-t border-line/70 px-3 pb-3 pt-2.5 pl-10">
+                  {verses.length > 0 ? (
+                    <div className="space-y-2">
+                      {verses.map((verse) => (
+                        <p
+                          key={verse.verse}
+                          className="text-sm leading-relaxed text-fg/90"
+                        >
+                          <sup className="mr-1 font-sans text-[10px] font-bold text-accent">
+                            {verse.verse}
+                          </sup>
+                          {verse.text}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">
+                      El texto de esta referencia no está disponible en la versión
+                      embebida. Puedes consultarlo en el enlace externo.
+                    </p>
+                  )}
+
+                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-muted/70">RV-SDV</span>
+                    <a
+                      href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(
+                        reference,
+                      )}&version=RVR1960`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline"
+                    >
+                      Leer en BibleGateway
+                      <ExternalLink className="size-3" />
+                    </a>
+                  </div>
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+
+      {showAttribution && (
+        <p className="mt-3 text-[10px] leading-relaxed text-muted/70">
+          Texto bíblico:{" "}
+          <a
+            href={BIBLE_LICENSE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-accent"
+          >
+            {BIBLE_ATTRIBUTION}
+          </a>
+          .
+        </p>
+      )}
+    </div>
+  );
+}

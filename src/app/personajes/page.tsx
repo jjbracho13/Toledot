@@ -1,0 +1,192 @@
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { getPopularTags, listPeople } from "@/lib/queries";
+import { normalizeText } from "@/lib/utils";
+import { PersonCard } from "@/components/person-card";
+import { SearchFilters } from "@/components/search-filters";
+import { EmptyState, PageHeader } from "@/components/ui";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Todos los personajes" };
+
+const PAGE_SIZE = 48;
+const LETTERS = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function pick(value: string | string[] | undefined): string {
+  return typeof value === "string" ? value : "";
+}
+
+export default async function PeoplePage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const q = pick(sp.q);
+  const testament = pick(sp.testamento);
+  const gender = pick(sp.genero);
+  const onlyAges = pick(sp.edades) === "1";
+  const letter = pick(sp.letra).toUpperCase();
+  const tag = pick(sp.tag).trim();
+  const page = Math.max(1, Number.parseInt(pick(sp.page) || "1", 10) || 1);
+
+  const [all, popularTags] = await Promise.all([
+    listPeople({
+      q,
+      testament: testament === "AT" || testament === "NT" ? testament : undefined,
+      gender: gender || undefined,
+      onlyAges,
+      tag: tag || undefined,
+      limit: 500,
+    }),
+    getPopularTags(18),
+  ]);
+
+  const filtered = letter
+    ? all.filter((person) => normalizeText(person.name).toUpperCase().startsWith(letter))
+    : all;
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const rows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function hrefWith(overrides: Record<string, string | undefined>) {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (testament) params.set("testamento", testament);
+    if (gender) params.set("genero", gender);
+    if (onlyAges) params.set("edades", "1");
+    if (letter) params.set("letra", letter);
+    if (tag) params.set("tag", tag);
+    for (const [key, value] of Object.entries(overrides)) {
+      if (value === undefined) params.delete(key);
+      else params.set(key, value);
+    }
+    const query = params.toString();
+    return `/personajes${query ? `?${query}` : ""}`;
+  }
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Directorio bíblico"
+        title="Todos los personajes"
+        description="Más de quinientos hombres y mujeres de la Escritura, con su familia, sus edades, su generación y todas sus referencias. Busca por nombre, título, tribu, etiqueta o descripción."
+      >
+        <SearchFilters
+          action="/personajes"
+          q={q}
+          testament={testament}
+          gender={gender}
+          onlyAges={onlyAges}
+          tag={tag}
+        />
+      </PageHeader>
+
+      <section className="container-page py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
+            <strong className="text-fg">{filtered.length}</strong>{" "}
+            {filtered.length === 1 ? "personaje" : "personajes"}
+            {q ? ` para «${q}»` : ""}
+            {letter ? ` que empiezan por ${letter}` : ""}
+            {tag ? ` con la etiqueta «${tag}»` : ""}
+          </p>
+          <div className="flex flex-wrap gap-1" aria-label="Filtrar por letra">
+            <Link
+              href={hrefWith({ letra: undefined, page: undefined })}
+              className={`grid h-7 min-w-7 place-items-center rounded-md border px-1.5 text-[11px] font-semibold transition ${
+                letter
+                  ? "border-line text-muted hover:border-accent/40 hover:text-accent"
+                  : "border-accent/40 bg-accent-soft text-accent"
+              }`}
+            >
+              Todas
+            </Link>
+            {LETTERS.map((item) => (
+              <Link
+                key={item}
+                href={hrefWith({ letra: item, page: undefined })}
+                className={`grid size-7 place-items-center rounded-md border text-[11px] font-semibold transition ${
+                  letter === item
+                    ? "border-accent/40 bg-accent-soft text-accent"
+                    : "border-line text-muted hover:border-accent/40 hover:text-accent"
+                }`}
+              >
+                {item}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-1.5" aria-label="Filtrar por etiqueta">
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+            Etiquetas:
+          </span>
+          {popularTags.map((item) => (
+            <Link
+              key={item.tag}
+              href={item.tag === tag ? hrefWith({ tag: undefined, page: undefined }) : hrefWith({ tag: item.tag, page: undefined })}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
+                item.tag === tag
+                  ? "border-accent/50 bg-accent-soft text-accent"
+                  : "border-line bg-surface/60 text-muted hover:border-accent/40 hover:text-accent"
+              }`}
+            >
+              {item.tag}
+              <span className="text-[10px] font-normal opacity-70">{item.count}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-6">
+          {rows.length === 0 ? (
+            <EmptyState
+              title="No encontramos personajes"
+              description="Prueba con otro nombre o elimina algunos filtros."
+              action={
+                <Link
+                  href="/personajes"
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white"
+                >
+                  <Users className="size-4" />
+                  Ver todos
+                </Link>
+              }
+            />
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {rows.map((person) => (
+                <PersonCard key={person.id} person={person} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {totalPages > 1 && (
+          <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Paginación">
+            {currentPage > 1 && (
+              <Link
+                href={hrefWith({ page: String(currentPage - 1) })}
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-sm font-medium text-muted transition hover:border-accent/40 hover:text-accent"
+              >
+                <ChevronLeft className="size-4" />
+                Anterior
+              </Link>
+            )}
+            <span className="text-sm text-muted">
+              Página {currentPage} de {totalPages}
+            </span>
+            {currentPage < totalPages && (
+              <Link
+                href={hrefWith({ page: String(currentPage + 1) })}
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-sm font-medium text-muted transition hover:border-accent/40 hover:text-accent"
+              >
+                Siguiente
+                <ChevronRight className="size-4" />
+              </Link>
+            )}
+          </nav>
+        )}
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sin conexión · Toledot</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 2rem 1.25rem;
+        background: #f7f2e8;
+        color: #241d14;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #12100c;
+          color: #f3ecdd;
+        }
+        .card,
+        .search {
+          background: #1a1712 !important;
+          border-color: #332d24 !important;
+        }
+        p,
+        .hint,
+        .meta {
+          color: #a99d88 !important;
+        }
+        input {
+          color: #f3ecdd !important;
+        }
+      }
+      .wrap {
+        width: 100%;
+        max-width: 34rem;
+      }
+      .head {
+        text-align: center;
+      }
+      .mark {
+        width: 4rem;
+        height: 4rem;
+        margin: 0 auto;
+        display: grid;
+        place-items: center;
+        border-radius: 1rem;
+        border: 1px solid rgba(149, 103, 28, 0.3);
+        background: #f1e4c4;
+        font-size: 1.75rem;
+      }
+      h1 {
+        margin: 1.25rem 0 0.5rem;
+        font-family: "Iowan Old Style", Palatino, Georgia, serif;
+        font-size: 1.75rem;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 0 1.25rem;
+        color: #6d6150;
+        line-height: 1.6;
+        font-size: 0.95rem;
+      }
+      .search {
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        border: 1px solid #ddd1ba;
+        border-radius: 1rem;
+        background: #fffdf8;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        height: 2.75rem;
+        border: 0;
+        background: transparent;
+        padding: 0 0.75rem;
+        font-size: 1rem;
+        outline: none;
+      }
+      input:focus-visible {
+        outline: 2px solid #95671c;
+        border-radius: 0.6rem;
+      }
+      .list {
+        list-style: none;
+        margin: 0.75rem 0 0;
+        padding: 0;
+        display: grid;
+        gap: 0.4rem;
+      }
+      .card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid #ddd1ba;
+        border-radius: 0.9rem;
+        background: #fffdf8;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      .card:hover,
+      .card:focus-visible {
+        border-color: rgba(149, 103, 28, 0.5);
+        color: #95671c;
+      }
+      .meta {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: #6d6150;
+      }
+      .hint {
+        margin: 1rem 0 0;
+        font-size: 0.78rem;
+        color: #6d6150;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+      .actions .card {
+        padding: 0.65rem 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="head">
+        <div class="mark" aria-hidden="true">🌿</div>
+        <h1>Sin conexión</h1>
+        <p>
+          No pudimos conectar con Toledot. Puedes seguir buscando personajes con el índice
+          guardado en este dispositivo; las fichas que ya visitaste también están disponibles.
+        </p>
+      </div>
+
+      <div class="search" role="search">
+        <input
+          id="offline-q"
+          type="search"
+          placeholder="Busca un personaje: Noé, Rut, David…"
+          aria-label="Buscar personaje sin conexión"
+          autocomplete="off"
+        />
+      </div>
+      <p id="offline-status" class="hint" role="status" aria-live="polite">
+        Escribe al menos dos letras para buscar en el índice local.
+      </p>
+      <ul id="offline-results" class="list"></ul>
+
+      <div class="actions">
+        <a class="card" href="/">Reintentar conexión</a>
+        <a class="card" href="/personajes">Directorio</a>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var input = document.getElementById("offline-q");
+        var status = document.getElementById("offline-status");
+        var list = document.getElementById("offline-results");
+        var indexPromise = null;
+
+        function normalize(value) {
+          return value
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+        }
+
+        function loadIndex() {
+          if (!indexPromise) {
+            indexPromise = (async function () {
+              try {
+                if ("caches" in window) {
+                  var cached = await caches.match("/offline-people.json");
+                  if (cached) return await cached.json();
+                }
+              } catch (error) {}
+              var response = await fetch("/offline-people.json");
+              if (!response.ok) throw new Error("sin índice");
+              return await response.json();
+            })().catch(function (error) {
+              indexPromise = null;
+              throw error;
+            });
+          }
+          return indexPromise;
+        }
+
+        function render(rows, query) {
+          list.textContent = "";
+          if (rows.length === 0) {
+            status.textContent = "Sin resultados para «" + query + "» en el índice local.";
+            return;
+          }
+          status.textContent =
+            rows.length + (rows.length === 1 ? " personaje encontrado" : " personajes encontrados") +
+            " sin conexión.";
+          rows.forEach(function (person) {
+            var li = document.createElement("li");
+            var a = document.createElement("a");
+            a.className = "card";
+            a.href = "/persona/" + encodeURIComponent(person.id);
+            var left = document.createElement("span");
+            left.textContent = person.name;
+            var meta = document.createElement("span");
+            meta.className = "meta";
+            meta.textContent =
+              (person.title || "Personaje bíblico") +
+              (person.ageAtDeath != null
+                ? " · " + (person.ageEstimated ? "≈ " : "") + person.ageAtDeath + " años"
+                : person.birthYear != null
+                  ? " · " + person.birthYear + " AM"
+                  : "");
+            left.appendChild(meta);
+            a.appendChild(left);
+            var arrow = document.createElement("span");
+            arrow.textContent = "→";
+            arrow.setAttribute("aria-hidden", "true");
+            a.appendChild(arrow);
+            li.appendChild(a);
+            list.appendChild(li);
+          });
+        }
+
+        async function run() {
+          var query = input.value.trim();
+          if (query.length < 2) {
+            list.textContent = "";
+            status.textContent = "Escribe al menos dos letras para buscar en el índice local.";
+            return;
+          }
+          status.textContent = "Buscando en el índice local…";
+          try {
+            var index = await loadIndex();
+            var tokens = normalize(query).split(/\s+/).filter(Boolean);
+            var needle = normalize(query);
+            var rows = index
+              .filter(function (person) {
+                return tokens.every(function (token) {
+                  return (person.searchText || "").indexOf(token) !== -1;
+                });
+              })
+              .sort(function (a, b) {
+                var an = normalize(a.name).indexOf(needle) === 0 ? 0 : 1;
+                var bn = normalize(b.name).indexOf(needle) === 0 ? 0 : 1;
+                return an - bn || a.name.localeCompare(b.name, "es");
+              })
+              .slice(0, 10);
+            render(rows, query);
+          } catch (error) {
+            status.textContent =
+              "El índice de búsqueda offline aún no está disponible. Abre Toledot con conexión una vez para descargarlo.";
+          }
+        }
+
+        var timer = null;
+        input.addEventListener("input", function () {
+          clearTimeout(timer);
+          timer = setTimeout(run, 140);
+        });
+        input.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            run();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
