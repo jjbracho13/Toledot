@@ -43,11 +43,32 @@ test.describe("Funciones bíblicas y de estudio", () => {
     await expect(page.locator("main")).toContainText("Lucas");
   });
 
-  test("mapa de lugares esquemático y fichas de lugar", async ({ page }) => {
+  test("mapa geográfico real, vista esquemática y fichas de lugar", async ({ page }) => {
     await page.goto("/lugares");
     await expect(page.locator("h1")).toContainText("Lugares");
-    await expect(page.locator("svg").first()).toBeVisible();
+    await expect(page.getByRole("application", { name: /Mapa geográfico interactivo/ })).toBeVisible();
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+    await page.waitForFunction(
+      () => document.querySelectorAll(".toledot-marker, .marker-cluster").length > 0,
+    );
     await expect(page.getByRole("heading", { name: "Jerusalén" }).first()).toBeVisible();
+
+    // Cambiar a la vista esquemática y volver al mapa real.
+    await page.getByRole("link", { name: "Esquemático", exact: true }).click();
+    await expect(page.locator("svg").first()).toBeVisible();
+    await expect(page).toHaveURL(/mapa=esquematico/);
+    await page.getByRole("link", { name: "Real", exact: true }).click();
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+
+    // Filtrar por Italia y abrir la ficha de Roma desde el marcador.
+    await page.goto("/lugares?region=Italia");
+    const rome = page.locator('.leaflet-marker-icon[title="Roma"]');
+    await expect(rome).toBeVisible();
+    await page.waitForTimeout(1200);
+    await rome.click({ force: true });
+    await expect(page.locator(".leaflet-popup-content")).toContainText("Roma");
+    await expect(page.locator(".leaflet-popup-content")).toContainText("Ver ficha completa");
+    await expect(page.locator('article[id="lugar-roma"]')).toContainText("Roma");
   });
 
   test("planes de estudio y colecciones sin sesión", async ({ page }) => {

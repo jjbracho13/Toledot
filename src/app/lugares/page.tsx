@@ -5,6 +5,7 @@ import { places, type PlaceRegion } from "@/data/places";
 import { getGraph, getVersesForRanges, pickVersesForRange } from "@/lib/queries";
 import { CitationList } from "@/components/citation-list";
 import { Breadcrumbs, PageHeader, Tag } from "@/components/ui";
+import { PlacesMapLoader } from "@/components/places-map-loader";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,22 @@ export default async function PlacesPage({ searchParams }: Props) {
   const sp = await searchParams;
   const regionParam = typeof sp.region === "string" ? sp.region : "";
   const activeRegion = REGIONS.some((r) => r.id === regionParam) ? regionParam : "todos";
+  const view = sp.mapa === "esquematico" ? "esquematico" : "real";
+  const hrefFor = (region: string, nextView: "real" | "esquematico") => {
+    const params = new URLSearchParams();
+    if (region !== "todos") params.set("region", region);
+    if (nextView === "esquematico") params.set("mapa", "esquematico");
+    const query = params.toString();
+    return query ? `/lugares?${query}` : "/lugares";
+  };
+  const mapPoints = places.map((place) => ({
+    id: place.id,
+    name: place.name,
+    region: place.region,
+    lon: place.lon,
+    lat: place.lat,
+    modernName: place.modernName,
+  }));
 
   const allRanges = places.flatMap((place) => place.citations);
   const [allVerses, graph] = await Promise.all([
@@ -85,13 +102,13 @@ export default async function PlacesPage({ searchParams }: Props) {
       <PageHeader
         eyebrow="Geografía sagrada"
         title="Lugares de la Biblia"
-        description="Un mapa esquemático y una guía de los lugares donde ocurre la historia bíblica. Cada lugar reúne sus citas, el texto bíblico y los personajes vinculados."
+        description="Un mapa geográfico interactivo, una vista esquemática y una guía de los lugares donde ocurre la historia bíblica. Cada lugar reúne sus citas, el texto bíblico y los personajes vinculados."
       >
         <div className="flex flex-wrap gap-1.5">
           {REGIONS.map((region) => (
             <Link
               key={region.id}
-              href={region.id === "todos" ? "/lugares" : `/lugares?region=${encodeURIComponent(region.id)}`}
+              href={hrefFor(region.id, view)}
               className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 activeRegion === region.id
                   ? "border-accent bg-accent text-white"
@@ -110,12 +127,52 @@ export default async function PlacesPage({ searchParams }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-3">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
                 <Navigation className="size-4 text-accent" />
-                Mapa esquemático
+                {view === "real" ? "Mapa geográfico" : "Mapa esquemático"}
               </h2>
-              <span className="text-[11px] text-muted">
-                Del Mediterráneo central a Persia · posiciones aproximadas
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-muted">
+                  {view === "real"
+                    ? "OpenStreetMap · coordenadas aproximadas"
+                    : "Del Mediterráneo central a Persia · posiciones aproximadas"}
+                </span>
+                <div
+                  className="inline-flex rounded-lg border border-line bg-surface/70 p-0.5"
+                  role="group"
+                  aria-label="Vista del mapa"
+                >
+                  <Link
+                    href={hrefFor(activeRegion, "real")}
+                    aria-current={view === "real" ? "page" : undefined}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                      view === "real"
+                        ? "bg-accent text-white"
+                        : "text-muted hover:bg-surface-2 hover:text-fg"
+                    }`}
+                  >
+                    Real
+                  </Link>
+                  <Link
+                    href={hrefFor(activeRegion, "esquematico")}
+                    aria-current={view === "esquematico" ? "page" : undefined}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                      view === "esquematico"
+                        ? "bg-accent text-white"
+                        : "text-muted hover:bg-surface-2 hover:text-fg"
+                    }`}
+                  >
+                    Esquemático
+                  </Link>
+                </div>
+              </div>
             </div>
+            {view === "real" ? (
+              <PlacesMapLoader
+                points={mapPoints}
+                activeRegion={activeRegion}
+                regionColors={REGION_COLORS}
+                schematicHref={hrefFor(activeRegion, "esquematico")}
+              />
+            ) : (
             <div className="overflow-x-auto rounded-xl border border-line/70 bg-[#f1e7d2] dark:bg-[#1d1912]">
               <svg
                 viewBox="0 0 800 440"
@@ -183,6 +240,7 @@ export default async function PlacesPage({ searchParams }: Props) {
                 })}
               </svg>
             </div>
+            )}
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-[11px] text-muted">
               {(Object.keys(REGION_COLORS) as PlaceRegion[]).map((region) => (
                 <span key={region} className="inline-flex items-center gap-1.5">

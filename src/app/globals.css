@@ -337,3 +337,91 @@ body::before {
     transition-duration: 0.001ms !important;
   }
 }
+
+
+/* Mapa real (Leaflet) integrado con el tema de Toledot */
+.leaflet-host {
+  background: #dfe9e3;
+  z-index: 0;
+}
+
+.dark .leaflet-host {
+  background: #1b2421;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface) 82%, transparent) !important;
+  color: var(--muted) !important;
+  font-size: 10px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--accent) !important;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background: var(--surface);
+  color: var(--fg);
+  border-bottom-color: var(--line);
+}
+
+.leaflet-bar a:hover {
+  background: var(--surface-2);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+}
+
+.leaflet-popup-content-wrapper {
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+}
+
+.leaflet-popup-content {
+  margin: 0.8rem 0.95rem;
+  line-height: 1.4;
+}
+
+.leaflet-popup-content a {
+  color: var(--accent);
+}
+
+.leaflet-popup-close-button {
+  color: var(--muted) !important;
+}
+
+.toledot-marker {
+  background: transparent;
+  border: 0;
+}
+
+
+/* Agrupación de marcadores del mapa real */
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.marker-cluster {
+  border-radius: 9999px;
+}
