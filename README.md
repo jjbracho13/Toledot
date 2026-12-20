@@ -42,10 +42,11 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 ### Búsqueda y descubrimiento
 
-- **Buscador global** (botón de la cabecera, `⌘K` / `Ctrl+K`) con sugerencias instantáneas y búsqueda local sin conexión.
-- **`/buscar` con dos modos**:
+- **Buscador global** (botón de la cabecera, `⌘K` / `Ctrl+K`) que busca a la vez **personajes y texto bíblico**: sugiere fichas, versículos por referencia y coincidencias de palabras o frases, con respaldo local para personajes sin conexión.
+- **`/buscar` con modo «Todo» y pestañas especializadas**:
+  - **Todo** (por defecto): si escribes una referencia como `Apocalipsis 1:7` abre directamente el texto bíblico; si escribes una palabra o frase como `nubes`, muestra personajes y todas las coincidencias en el texto bíblico (con enlace a la lista completa).
   - **Personajes**: búsqueda tolerante a acentos y erratas (`pg_trgm` + normalización), filtros por testamento, género, edad y etiqueta, y ordenación por relevancia, nombre, nacimiento o longevidad.
-  - **Texto bíblico**: reconoce referencias como `Juan 3:16` o `Génesis 5` y busca palabras o frases en los 31 092 versículos; filtros por testamento y libro, resaltado de coincidencias, paginación de 25 resultados y enlace a BibleGateway RVR1960.
+  - **Texto bíblico**: reconoce referencias como `Juan 3:16`, `Apocalipsis 1.7`, `1 Samuel 17:4-7` o abreviaturas como `Ap 1:7` y `Sal 23`; busca palabras o frases sin distinguir mayúsculas ni acentos en los 31 092 versículos; filtros por testamento y libro, resaltado de coincidencias, paginación de 25 resultados y enlace a BibleGateway RVR1960.
 - **Etiquetas populares** y filtro por etiqueta en el directorio (`/personajes?tag=rey`).
 - **Historial local de búsquedas** (últimas 8, guardado en el dispositivo, con opción de borrarlo).
 - **Enlaces cruzados** entre resultados de personajes y de texto bíblico.
@@ -54,8 +55,8 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 - **TypeScript estricto**, Drizzle ORM + postgres.js, Zod en servidor y Tailwind CSS v4.
 - **Validador de datos** (`npm run data:validate`): comprueba IDs únicos, referencias bíblicas válidas, padres/madres existentes, fechas coherentes, citas de lugares y planes.
-- **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico, resaltado de búsqueda y utilidades).
-- **Pruebas de extremo a extremo** con Playwright (32 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
+- **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico, resaltado y referencias bíblicas, y utilidades).
+- **Pruebas de extremo a extremo** con Playwright (34 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
 - **Migración inicial Drizzle** en `drizzle/0000_init_toledot.sql` (11 tablas + extensión `pg_trgm` e índice de búsqueda).
 - **Integración continua** en `.github/workflows/ci.yml`: tipos, validación, tests, base de datos PostgreSQL 17, build y E2E.
 - **Copias de seguridad** con `scripts/backup.sh` y `scripts/restore.sh`.
@@ -244,7 +245,7 @@ npm run test:e2e        # requiere la app en http://localhost:3000
 | Ruta | Descripción |
 | --- | --- |
 | `/` | Portada con buscador, personaje destacado, linajes y accesos |
-| `/buscar` | Búsqueda de personajes (con ordenación) o de texto bíblico (filtros, resaltado y paginación), etiquetas e historial |
+| `/buscar` | Búsqueda unificada (todo), personajes (con ordenación) o texto bíblico (referencias, filtros, resaltado y paginación), etiquetas e historial |
 | `/personajes` | Directorio paginado con filtros por letra, testamento, género, edad y etiqueta |
 | `/persona/[slug]` | Ficha completa con árbol interactivo, coetáneos, notas y colecciones |
 | `/linajes`, `/linaje/[slug]` | Índice y cadena genealógica de un linaje |
@@ -320,6 +321,7 @@ src/
 │   ├── kinship.ts            # Parentesco (BFS) y descripción
 │   ├── family-tree.ts        # Construcción de árboles
 │   ├── highlight.ts          # Resaltado de coincidencias sin acentos
+│   ├── bible-reference.ts    # Parser de referencias bíblicas y abreviaturas
 │   ├── i18n.ts               # Diccionario parcial es/en
 │   └── utils.ts              # Formato de citas, edades y fechas
 ├── scripts/

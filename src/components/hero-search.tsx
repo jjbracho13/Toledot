@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
 
-const suggestions = ["Matusalén", "Noé", "Abraham", "Sara", "Jacob", "David", "Rut", "Jesús"];
+const suggestions = ["Matusalén", "Noé", "Abraham", "David", "Rut", "Jesús", "Apocalipsis 1:7", "misericordia"];
 
 export function HeroSearch({ initialQuery = "" }: { initialQuery?: string }) {
   const router = useRouter();
@@ -32,9 +32,9 @@ export function HeroSearch({ initialQuery = "" }: { initialQuery?: string }) {
           name="q"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Busca un personaje…"
+          placeholder="Busca un personaje, una referencia o una palabra…"
           className="h-14 w-full min-w-0 flex-1 bg-transparent px-3 text-base text-fg outline-none placeholder:text-muted/70 md:h-16 md:text-lg"
-          aria-label="Buscar personaje bíblico"
+          aria-label="Buscar en la Biblia"
         />
         <button
           type="submit"

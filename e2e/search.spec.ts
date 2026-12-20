@@ -35,6 +35,9 @@ test.describe("Búsqueda de personajes y texto bíblico", () => {
 
   test("el historial local recuerda las búsquedas en el dispositivo", async ({ page }) => {
     await page.goto("/buscar?q=Jos%C3%A9");
+    await page.waitForFunction(() =>
+      localStorage.getItem("toledot-search-history")?.includes("José"),
+    );
     await page.goto("/buscar");
     await expect(page.getByText("Búsquedas recientes en este dispositivo")).toBeVisible();
     await expect(page.getByRole("link", { name: /José/ }).last()).toBeVisible();

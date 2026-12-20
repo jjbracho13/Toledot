@@ -21,6 +21,7 @@ import {
 import { EmptyState, PageHeader } from "@/components/ui";
 import { HeroSearch } from "@/components/hero-search";
 import { HighlightedText } from "@/components/highlighted-text";
+import { parseBibleReference } from "@/lib/bible-reference";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Buscar en la Biblia" };
@@ -46,7 +47,23 @@ function bibleGatewayUrl(book: string, chapter: number, verseStart?: number, ver
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const q = pick(sp.q).trim();
-  const tipo = pick(sp.tipo) === "versiculos" ? "versiculos" : "personajes";
+  const books = getBibleBooks();
+  const rawTipo = pick(sp.tipo);
+  const referenceQuery = q ? parseBibleReference(q, books) : null;
+  // Sin pestaña explícita: si es una referencia bíblica se abre el texto;
+  // si es una palabra o frase se buscan personajes y versículos a la vez.
+  const tipo: "personajes" | "versiculos" | "todo" =
+    rawTipo === "versiculos"
+      ? "versiculos"
+      : rawTipo === "personajes"
+        ? "personajes"
+        : q
+          ? referenceQuery
+            ? "versiculos"
+            : "todo"
+          : "todo";
+  const historyTipo: "personajes" | "versiculos" =
+    tipo === "versiculos" ? "versiculos" : "personajes";
   const testament = pick(sp.testamento);
   const gender = pick(sp.genero);
   const onlyAges = pick(sp.edades) === "1";
@@ -61,29 +78,28 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         ? "longevity"
         : undefined) as "relevance" | "name" | "birth" | "longevity" | undefined;
   const validTestament = testament === "AT" || testament === "NT" ? testament : "";
-  const books = getBibleBooks();
   const bookParam = pick(sp.libro).trim();
   const validBook = books.some((book) => book.id === bookParam) ? bookParam : "";
   let versePage = Math.max(1, Number.parseInt(pick(sp.pagina) || "1", 10) || 1);
 
   const [results, initialVerseSearch, popularTags] = await Promise.all([
-    tipo === "personajes" && q
+    (tipo === "personajes" || tipo === "todo") && q
       ? listPeople({
           q,
-          testament: validTestament || undefined,
-          gender: gender || undefined,
-          onlyAges,
-          tag: tag || undefined,
+          testament: tipo === "personajes" && validTestament ? validTestament : undefined,
+          gender: tipo === "personajes" ? gender || undefined : undefined,
+          onlyAges: tipo === "personajes" ? onlyAges : false,
+          tag: tipo === "personajes" ? tag || undefined : undefined,
           orderBy,
-          limit: 80,
+          limit: tipo === "todo" ? 12 : 80,
         })
       : Promise.resolve([]),
-    tipo === "versiculos" && q
+    (tipo === "versiculos" || tipo === "todo") && q
       ? searchVerses(q, {
-          limit: VERSE_PAGE_SIZE,
-          offset: (versePage - 1) * VERSE_PAGE_SIZE,
-          testament: validTestament || undefined,
-          bookId: validBook || undefined,
+          limit: tipo === "todo" ? 6 : VERSE_PAGE_SIZE,
+          offset: tipo === "todo" ? 0 : (versePage - 1) * VERSE_PAGE_SIZE,
+          testament: tipo === "versiculos" && validTestament ? validTestament : undefined,
+          bookId: tipo === "versiculos" ? validBook || undefined : undefined,
         })
       : Promise.resolve(null),
     getPopularTags(16),
@@ -134,15 +150,25 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         }
         description={
           tipo === "versiculos"
-            ? "Escribe una referencia como «Juan 3:16», «Génesis 5» o «1 Samuel 17:4-7», o busca una palabra o frase en el texto de los 31.092 versículos."
-            : q
-              ? "Resultados ordenados por relevancia. Abre cualquier ficha para ver familia, edades, linaje y citas."
-              : "Escribe un nombre, un título o una tribu. También puedes buscar «rey», «levita», «madianita» o «hijo de Abraham»."
+            ? "Escribe una referencia como «Juan 3:16», «Apocalipsis 1:7» o «Génesis 5», o busca una palabra o frase en el texto de los 31.092 versículos. No distingue mayúsculas ni acentos."
+            : tipo === "todo" && q
+              ? "Resultados en personajes y en el texto bíblico. Si buscas una palabra o frase, aquí verás dónde aparece en toda la Biblia."
+              : q
+                ? "Resultados ordenados por relevancia. Abre cualquier ficha para ver familia, edades, linaje y citas."
+                : "Escribe un personaje, una referencia como «Apocalipsis 1:7» o una palabra como «nubes» o «misericordia»."
         }
       >
         <div className="mb-4 inline-flex rounded-xl border border-line bg-surface/70 p-1">
           <Link
             href={q ? `/buscar?q=${encodeURIComponent(q)}` : "/buscar"}
+            className={tabClass(tipo === "todo")}
+            aria-current={tipo === "todo" ? "page" : undefined}
+          >
+            <Search className="size-3.5" />
+            Todo
+          </Link>
+          <Link
+            href={`/buscar?tipo=personajes${q ? `&q=${encodeURIComponent(q)}` : ""}`}
             className={tabClass(tipo === "personajes")}
             aria-current={tipo === "personajes" ? "page" : undefined}
           >
@@ -246,6 +272,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
               </p>
             )}
           </form>
+        ) : tipo === "todo" ? (
+          <div className="max-w-2xl">
+            <HeroSearch initialQuery={q} />
+            {q && (
+              <p className="mt-2 text-[11px] text-muted">
+                Buscando a la vez en personajes y en el texto bíblico. Para filtros avanzados usa
+                las pestañas <strong className="text-fg">Personajes</strong> o{" "}
+                <strong className="text-fg">Texto bíblico</strong>.
+              </p>
+            )}
+          </div>
         ) : q ? (
           <SearchFilters
             action="/buscar"
@@ -262,8 +299,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           </div>
         )}
 
-        {q && <SearchHistoryRecorder query={q} tipo={tipo} />}
-        <SearchHistory currentTipo={tipo} />
+        {q && <SearchHistoryRecorder query={q} tipo={historyTipo} />}
+        <SearchHistory currentTipo={historyTipo} />
       </PageHeader>
 
       <section className="container-page py-8">
@@ -311,8 +348,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                 </div>
                 <p className="mt-5 text-xs leading-relaxed text-muted">
                   Texto bíblico: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), licencia
-                  CC BY 4.0. Las búsquedas de texto libre muestran hasta 50 versículos; afina la
-                  frase para acotar.
+                  CC BY 4.0. Las búsquedas de texto libre se muestran paginadas (25 por página);
+                  escribe una sola palabra o una frase para encontrar todas sus apariciones.
                 </p>
               </div>
             </div>
@@ -378,7 +415,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                     href={`/buscar?q=${encodeURIComponent(q)}`}
                     className="font-semibold text-accent hover:underline"
                   >
-                    Ver fichas
+                    Buscar en todo
                   </Link>
                 </span>
               </div>
@@ -543,6 +580,134 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
               </Link>
             </div>
           </div>
+        ) : tipo === "todo" ? (
+          results.length === 0 && verseResults.length === 0 ? (
+            <EmptyState
+              title={`Sin resultados para «${q}»`}
+              description="No encontramos personajes ni versículos con ese texto. Revisa la ortografía o prueba con una palabra más corta o una referencia como «Apocalipsis 1:7»."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link
+                    href={`/buscar?tipo=versiculos&q=${encodeURIComponent(q)}`}
+                    className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    <BookOpenText className="size-4" />
+                    Abrir búsqueda bíblica avanzada
+                  </Link>
+                  <Link
+                    href="/personajes"
+                    className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:border-accent/40 hover:text-accent"
+                  >
+                    <SearchX className="size-4" />
+                    Ver todos los personajes
+                  </Link>
+                </div>
+              }
+            />
+          ) : (
+            <div className="space-y-10">
+              <section aria-labelledby="todo-personajes">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2
+                      id="todo-personajes"
+                      className="flex items-center gap-2 font-display text-xl font-semibold"
+                    >
+                      <Users className="size-4 text-accent" />
+                      Personajes
+                    </h2>
+                    <p className="mt-1 text-sm text-muted">
+                      <strong className="text-fg">{results.length}</strong>{" "}
+                      {results.length === 1 ? "coincidencia" : "coincidencias"} encontradas en
+                      personajes.
+                    </p>
+                  </div>
+                  <Link
+                    href={`/buscar?tipo=personajes&q=${encodeURIComponent(q)}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+                  >
+                    Filtros avanzados de personajes →
+                  </Link>
+                </div>
+                {results.length === 0 ? (
+                  <p className="rounded-xl border border-line/70 bg-surface/60 px-4 py-5 text-sm text-muted">
+                    Ningún personaje coincide con «{q}». Prueba en la pestaña de personajes o
+                    revisa las coincidencias en el texto bíblico.
+                  </p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {results.map((person) => (
+                      <PersonCard key={person.id} person={person} />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section aria-labelledby="todo-versiculos">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2
+                      id="todo-versiculos"
+                      className="flex items-center gap-2 font-display text-xl font-semibold"
+                    >
+                      <BookOpenText className="size-4 text-accent" />
+                      Texto bíblico
+                    </h2>
+                    <p className="mt-1 text-sm text-muted">
+                      <strong className="text-fg">{verseTotal}</strong>{" "}
+                      {verseTotal === 1 ? "versículo" : "versículos"}
+                      {verseSearch?.mode === "referencia" && verseSearch.reference
+                        ? ` en ${verseSearch.reference}`
+                        : " con «" + q + "»"}
+                      {verseTotal > verseResults.length
+                        ? ` · mostrando ${verseResults.length}`
+                        : ""}
+                    </p>
+                  </div>
+                  {verseTotal > 0 && (
+                    <Link
+                      href={`/buscar?tipo=versiculos&q=${encodeURIComponent(q)}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+                    >
+                      Ver los {verseTotal} {verseTotal === 1 ? "versículo" : "versículos"} →
+                    </Link>
+                  )}
+                </div>
+                {verseResults.length === 0 ? (
+                  <p className="rounded-xl border border-line/70 bg-surface/60 px-4 py-5 text-sm text-muted">
+                    La palabra o frase «{q}» no aparece en el texto bíblico indexado. Prueba con
+                    una palabra más corta o una referencia como «Apocalipsis 1:7».
+                  </p>
+                ) : (
+                  <ol className="space-y-3">
+                    {verseResults.map((verse) => (
+                      <li
+                        key={`${verse.bookId}-${verse.chapter}-${verse.verse}`}
+                        className="card p-4 md:p-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
+                            <BookOpenText className="size-3.5" />
+                            {verse.book} {verse.chapter}:{verse.verse}
+                          </span>
+                          <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted">
+                            {verse.testament === "NT" ? "Nuevo Testamento" : "Antiguo Testamento"}
+                          </span>
+                        </div>
+                        <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
+                          {verseSearch?.mode === "texto" ? (
+                            <HighlightedText text={verse.text} query={q} />
+                          ) : (
+                            verse.text
+                          )}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            </div>
+          )
         ) : results.length === 0 ? (
           <EmptyState
             title={`Sin resultados para «${q}»`}

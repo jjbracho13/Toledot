@@ -40,7 +40,7 @@ test.describe("Navegación móvil y buscador rápido", () => {
     expect(box?.width ?? 0).toBeGreaterThan(400);
     expect(box?.height ?? 0).toBeGreaterThan(100);
 
-    const input = dialog.getByLabel("Buscar personaje bíblico");
+    const input = dialog.getByLabel("Buscar en la Biblia");
     await expect(input).toBeFocused();
     await input.fill("Rut");
     await expect(dialog.getByRole("option").first()).toContainText("Rut");

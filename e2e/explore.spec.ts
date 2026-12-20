@@ -25,6 +25,55 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await expect(page.locator("main mark").first()).toBeVisible();
   });
 
+
+  test("una referencia o una palabra en el buscador general encuentra versículos", async ({
+    page,
+  }) => {
+    await page.goto("/buscar?q=" + encodeURIComponent("Apocalipsis 1:7"));
+    await expect(page.locator("main")).toContainText("Referencia reconocida");
+    await expect(page.locator("main")).toContainText(/he aquí que viene con las nubes/i);
+    await expect(page.locator("main ol > li").first()).toContainText(/Apocalipsis 1:7/i);
+
+    await page.goto("/buscar?q=" + encodeURIComponent("Apocalipsis 1.7"));
+    await expect(page.locator("main")).toContainText(/he aquí que viene con las nubes/i);
+
+    // Una sola palabra: se muestran personajes y versículos a la vez.
+    await page.goto("/buscar?q=nubes");
+    await expect(page.locator("main")).toContainText("Personajes");
+    await expect(page.locator("main")).toContainText("Texto bíblico");
+    await expect(page.locator("main")).toContainText(/51\s+versículos/);
+    await expect(page.locator("main")).toContainText("Génesis 9:13");
+    await expect(page.locator("main mark").first()).toBeVisible();
+
+    await page.getByRole("link", { name: /Ver los 51 versículos/ }).click();
+    await expect(page).toHaveURL(/tipo=versiculos/);
+    await expect(page.locator("main ol > li")).toHaveCount(25);
+  });
+
+  test("el buscador rápido de la cabecera encuentra referencias y palabras bíblicas", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Abrir buscador" }).first();
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: "Buscar en la Biblia" });
+    const input = dialog.getByLabel("Buscar en la Biblia");
+
+    await input.fill("Apocalipsis 1:7");
+    await expect(dialog.getByRole("option").first()).toContainText(
+      /he aquí que viene con las nubes/i,
+    );
+    await expect(dialog).toContainText(/Apocalipsis 1:7/i);
+
+    await input.fill("nubes");
+    await expect(dialog.getByRole("option").first()).toContainText(/nubes/i);
+    await expect(dialog).toContainText(/51\s+versículos/);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+
   test("ordenar personajes por longevidad", async ({ page }) => {
     await page.goto("/personajes?orden=longevidad");
     await expect(page.getByLabel("Ordenar resultados")).toHaveValue("longevidad");
