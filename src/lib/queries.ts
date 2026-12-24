@@ -1,9 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { and, asc, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, citations, events, marriages, people, verses, type BibleVerse, type Person } from "@/db";
+import type { BibleBook } from "@/data/bible";
 import { escapeLike, normalizeText } from "@/lib/utils";
 import { parseBibleReference } from "@/lib/bible-reference";
+import { buildVocabulary, correctTokens, editDistance, maxFuzzyEdits } from "@/lib/fuzzy";
 import {
   stripQuoteWrappers,
   verseSearchPhrase,
@@ -293,11 +295,40 @@ function searchConditions(query: string) {
     match: sql`(${people.searchText} ILIKE ${like} OR similarity(${people.searchText}, ${normalized}) > 0.18)`,
     score: sql<number>`greatest(
       similarity(${people.searchText}, ${normalized}),
-      CASE WHEN lower(${people.name}) = ${normalized} THEN 1 ELSE 0 END,
+      CASE WHEN unaccent(lower(${people.name})) = ${normalized} THEN 1 ELSE 0 END,
       CASE WHEN ${people.searchText} ILIKE ${normalized + "%"} THEN 0.9 ELSE 0 END,
       CASE WHEN ${people.searchText} ILIKE ${like} THEN 0.7 ELSE 0 END
     )`,
   };
+}
+
+type FuzzyPersonMatch = { person: Person; distance: number };
+
+/**
+ * Búsqueda tolerante a erratas para personajes (p. ej. «matuzalen» →
+ * «Matusalén» o «dabid» → «David»). Se usa como respaldo cuando la búsqueda
+ * SQL exacta/trigram no encuentra nada.
+ */
+function fuzzyMatchPeople(candidates: Person[], query: string): FuzzyPersonMatch[] {
+  const normalized = normalizeText(query);
+  if (normalized.length < 3) return [];
+  const max = maxFuzzyEdits(normalized);
+  if (max === 0) return [];
+  const matches: FuzzyPersonMatch[] = [];
+  for (const person of candidates) {
+    const names = [person.name, ...(person.altNames ?? [])].map(normalizeText);
+    let best = max + 1;
+    for (const name of names) {
+      for (const target of [name, ...name.split(/\s+/).filter(Boolean)]) {
+        const distance = editDistance(normalized, target, max);
+        if (distance < best) best = distance;
+      }
+    }
+    if (best <= max) matches.push({ person, distance: best });
+  }
+  return matches.sort(
+    (a, b) => a.distance - b.distance || a.person.name.localeCompare(b.person.name, "es"),
+  );
 }
 
 export async function searchPeople(
@@ -311,18 +342,53 @@ export async function searchPeople(
   } = {},
 ): Promise<SearchResult[]> {
   const { match, score } = searchConditions(query);
-  const conditions = [match];
-  if (options.tag) conditions.push(sql`${options.tag} = ANY(${people.tags})`);
-  if (options.testament) conditions.push(eq(people.testament, options.testament));
-  if (options.gender) conditions.push(eq(people.gender, options.gender));
-  if (options.onlyAges) conditions.push(sql`${people.ageAtDeath} IS NOT NULL`);
+  const conditions: SQL[] = [match];
+  const filterConditions: SQL[] = [];
+  if (options.tag) {
+    const condition = sql`${options.tag} = ANY(${people.tags})`;
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
+  if (options.testament) {
+    const condition = eq(people.testament, options.testament);
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
+  if (options.gender) {
+    const condition = eq(people.gender, options.gender);
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
+  if (options.onlyAges) {
+    const condition = sql`${people.ageAtDeath} IS NOT NULL`;
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
 
-  return db
+  const limit = options.limit ?? 40;
+  const rows = (await db
     .select({ ...getPersonColumns(), score })
     .from(people)
     .where(and(...conditions))
     .orderBy(desc(score), asc(people.sortOrder))
-    .limit(options.limit ?? 40) as Promise<SearchResult[]>;
+    .limit(limit)) as SearchResult[];
+
+  if (rows.length === 0 && query.trim().length >= 3) {
+    const base = db.select({ ...getPersonColumns() }).from(people);
+    const filtered =
+      filterConditions.length > 0 ? base.where(and(...filterConditions)) : base;
+    const candidates = (await filtered
+      .orderBy(asc(people.sortOrder))
+      .limit(1000)) as Person[];
+    return fuzzyMatchPeople(candidates, query)
+      .slice(0, limit)
+      .map(({ person, distance }) => ({
+        ...person,
+        score: 1 / (distance + 1),
+      }));
+  }
+
+  return rows;
 }
 
 function getPersonColumns() {
@@ -365,17 +431,34 @@ export async function listPeople(
     limit?: number;
   } = {},
 ): Promise<Person[]> {
-  const conditions = [];
+  const conditions: SQL[] = [];
+  const filterConditions: SQL[] = [];
   const query = options.q?.trim() ?? "";
 
   if (query.length >= 2) {
     const { match } = searchConditions(query);
     conditions.push(match);
   }
-  if (options.testament) conditions.push(eq(people.testament, options.testament));
-  if (options.gender) conditions.push(eq(people.gender, options.gender));
-  if (options.onlyAges) conditions.push(sql`${people.ageAtDeath} IS NOT NULL`);
-  if (options.tag) conditions.push(sql`${options.tag} = ANY(${people.tags})`);
+  if (options.testament) {
+    const condition = eq(people.testament, options.testament);
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
+  if (options.gender) {
+    const condition = eq(people.gender, options.gender);
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
+  if (options.onlyAges) {
+    const condition = sql`${people.ageAtDeath} IS NOT NULL`;
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
+  if (options.tag) {
+    const condition = sql`${options.tag} = ANY(${people.tags})`;
+    conditions.push(condition);
+    filterConditions.push(condition);
+  }
 
   const base = db.select().from(people);
   const filtered = conditions.length > 0 ? base.where(and(...conditions)) : base;
@@ -383,24 +466,39 @@ export async function listPeople(
   const order = options.orderBy ?? (query.length >= 2 ? "relevance" : "name");
   const limit = options.limit ?? 500;
 
+  let rows: Person[];
   if (order === "birth") {
-    return filtered
+    rows = (await filtered
       .orderBy(sql`${people.birthYear} ASC NULLS LAST`, asc(people.name))
-      .limit(limit) as Promise<Person[]>;
-  }
-  if (order === "longevity") {
-    return filtered
+      .limit(limit)) as Person[];
+  } else if (order === "longevity") {
+    rows = (await filtered
       .orderBy(sql`${people.ageAtDeath} DESC NULLS LAST`, asc(people.name))
-      .limit(limit) as Promise<Person[]>;
-  }
-  if (order === "relevance" && query.length >= 2) {
+      .limit(limit)) as Person[];
+  } else if (order === "relevance" && query.length >= 2) {
     const { score } = searchConditions(query);
-    return filtered
+    rows = (await filtered
       .orderBy(desc(score), asc(people.name))
-      .limit(limit) as Promise<Person[]>;
+      .limit(limit)) as Person[];
+  } else {
+    rows = (await filtered.orderBy(asc(people.name)).limit(limit)) as Person[];
   }
 
-  return filtered.orderBy(asc(people.name)).limit(limit) as Promise<Person[]>;
+  if (rows.length === 0 && query.length >= 3) {
+    const baseCandidates = db.select().from(people);
+    const filteredCandidates =
+      filterConditions.length > 0
+        ? baseCandidates.where(and(...filterConditions))
+        : baseCandidates;
+    const candidates = (await filteredCandidates
+      .orderBy(asc(people.sortOrder))
+      .limit(1000)) as Person[];
+    return fuzzyMatchPeople(candidates, query)
+      .slice(0, limit)
+      .map(({ person }) => person);
+  }
+
+  return rows;
 }
 
 export async function getFeaturedPeople(limit = 6): Promise<Person[]> {
@@ -565,7 +663,10 @@ export type VerseSearchResult = {
 };
 
 export type VerseSearchMode = "referencia" | "texto" | "filtro";
-export type VerseMatchKind = "referencia" | "exacta" | "palabras" | "filtro";
+export type VerseMatchKind = "referencia" | "exacta" | "palabras" | "aproximada" | "filtro";
+
+export type VerseCorrection = { from: string; to: string };
+export type VerseBookFacet = { bookId: string; book: string; count: number };
 
 export type VerseSearchOptions = {
   limit?: number;
@@ -581,6 +682,11 @@ export type VerseSearchResponse = {
   matchKind: VerseMatchKind;
   /** Palabras normalizadas de la consulta, listas para resaltar. */
   tokens: string[];
+  /** Consulta corregida cuando se detectaron palabras mal escritas. */
+  correctedQuery?: string;
+  corrections?: VerseCorrection[];
+  /** Libros con coincidencias y su conteo, para navegar sin perderse. */
+  bookFacets?: VerseBookFacet[];
   reference?: string;
   results: VerseSearchResult[];
   total: number;
@@ -589,6 +695,93 @@ export type VerseSearchResponse = {
 };
 
 const MAX_VERSE_PAGE_SIZE = 100;
+
+/** Palabras vacías que no deben decidir por sí solas una coincidencia aproximada. */
+const RELAXED_STOPWORDS = new Set([
+  "para",
+  "porque",
+  "como",
+  "cuando",
+  "donde",
+  "sobre",
+  "entre",
+  "hasta",
+  "desde",
+  "segun",
+  "tambien",
+  "todo",
+  "toda",
+  "todos",
+  "todas",
+  "este",
+  "esta",
+  "estos",
+  "estas",
+  "esto",
+  "ese",
+  "esa",
+  "esos",
+  "esas",
+  "eso",
+  "aquel",
+  "aquella",
+  "aquellos",
+  "aquellas",
+  "ellos",
+  "ellas",
+  "nosotros",
+  "vosotros",
+  "ustedes",
+  "pero",
+  "sino",
+  "aunque",
+  "mientras",
+  "pues",
+  "luego",
+  "entonces",
+  "siempre",
+  "nunca",
+  "tampoco",
+  "quien",
+  "quienes",
+  "cual",
+  "cuales",
+  "cuyo",
+  "cuya",
+  "sera",
+  "seran",
+  "estaba",
+  "estaban",
+  "habia",
+  "habian",
+  "tiene",
+  "tienen",
+  "hace",
+  "hacen",
+  "dice",
+  "dijo",
+  "dijeron",
+]);
+
+let bibleVocabularyPromise: Promise<ReadonlyMap<string, number>> | null = null;
+
+function* bibleTextGenerator(books: BibleBook[]): Generator<string> {
+  for (const book of books) {
+    for (const chapter of book.chapters) {
+      for (const text of chapter) yield text;
+    }
+  }
+}
+
+/** Vocabulario normalizado de toda la Biblia, construido una sola vez. */
+function getBibleVocabulary(books: BibleBook[]): Promise<ReadonlyMap<string, number>> {
+  if (!bibleVocabularyPromise) {
+    bibleVocabularyPromise = Promise.resolve().then(() =>
+      buildVocabulary(bibleTextGenerator(books)),
+    );
+  }
+  return bibleVocabularyPromise;
+}
 
 function positiveInteger(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value >= 1
@@ -605,7 +798,6 @@ export async function searchVerses(
   const offset = Math.max(0, opts.offset ?? 0);
   const cleanQuery = stripQuoteWrappers(query);
   const tokens = verseSearchTokens(cleanQuery);
-  const phrase = verseSearchPhrase(tokens);
   const chapter = positiveInteger(opts.chapter);
   const verse = positiveInteger(opts.verse);
   const hasFilters = Boolean(opts.testament || opts.bookId || chapter || verse);
@@ -625,7 +817,7 @@ export async function searchVerses(
   const { getBibleBooks } = await import("@/data/bible");
   const books = getBibleBooks();
 
-  const baseFilters = [];
+  const baseFilters: SQL[] = [];
   if (opts.testament) baseFilters.push(eq(verses.testament, opts.testament));
   if (opts.bookId) baseFilters.push(eq(verses.bookId, opts.bookId));
   if (chapter) baseFilters.push(eq(verses.chapter, chapter));
@@ -649,26 +841,110 @@ export async function searchVerses(
     };
   }
 
-  async function runTextQuery(where: ReturnType<typeof and>) {
+  const normalizedText = sql`unaccent(lower(${verses.text}))`;
+  const bookOrder = sql`case ${verses.bookId} ${sql.join(
+    books.map((book, index) => sql`when ${book.id} then ${index}`),
+    sql` `,
+  )} else 999 end`;
+
+  async function runTextQuery(where: SQL, orderBy: SQL[] = []) {
     const [countRow, rows] = await Promise.all([
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(verses)
         .where(where),
-      (async () => {
-        // Orden canónico (libro, capítulo, versículo) para que la paginación sea estable.
-        const bookCases = books.map((book, index) => sql`when ${book.id} then ${index}`);
-        const bookOrder = sql`case ${verses.bookId} ${sql.join(bookCases, sql` `)} else 999 end`;
-        return db
-          .select()
-          .from(verses)
-          .where(where)
-          .orderBy(bookOrder, asc(verses.chapter), asc(verses.verse))
-          .limit(limit)
-          .offset(offset);
-      })(),
+      db
+        .select()
+        .from(verses)
+        .where(where)
+        .orderBy(...orderBy, bookOrder, asc(verses.chapter), asc(verses.verse))
+        .limit(limit)
+        .offset(offset),
     ]);
     return { rows, total: Number(countRow[0]?.count ?? 0) };
+  }
+
+  async function getBookFacets(where: SQL): Promise<VerseBookFacet[]> {
+    const rows = await db
+      .select({
+        bookId: verses.bookId,
+        book: verses.book,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(verses)
+      .where(where)
+      .groupBy(verses.bookId, verses.book);
+    const order = new Map(books.map((book, index) => [book.id, index]));
+    return rows
+      .map((row) => ({ bookId: row.bookId, book: row.book, count: Number(row.count) }))
+      .sort(
+        (a, b) => (order.get(a.bookId) ?? 999) - (order.get(b.bookId) ?? 999),
+      );
+  }
+
+  async function responseFor({
+    matchKind,
+    highlightTokens,
+    where,
+    outcome,
+    corrections,
+    correctedQuery,
+  }: {
+    matchKind: VerseMatchKind;
+    highlightTokens: string[];
+    where: SQL;
+    outcome: { rows: (typeof verses.$inferSelect)[]; total: number };
+    corrections?: VerseCorrection[];
+    correctedQuery?: string;
+  }): Promise<VerseSearchResponse> {
+    return {
+      mode: "texto",
+      matchKind,
+      tokens: highlightTokens,
+      correctedQuery,
+      corrections: corrections && corrections.length > 0 ? corrections : undefined,
+      bookFacets: await getBookFacets(where),
+      results: outcome.rows.map(toResult),
+      total: outcome.total,
+      limit,
+      offset,
+    };
+  }
+
+  async function searchWithTokens(searchTokens: string[]) {
+    if (searchTokens.length === 0) return null;
+    const phrase = verseSearchPhrase(searchTokens);
+    const phraseLike = `%${escapeLike(phrase)}%`;
+    const phraseWhere = and(sql`${normalizedText} LIKE ${phraseLike}`, ...baseFilters)!;
+    const phraseOutcome = await runTextQuery(phraseWhere);
+    if (phraseOutcome.total > 0) {
+      return {
+        outcome: phraseOutcome,
+        matchKind: "exacta" as VerseMatchKind,
+        where: phraseWhere,
+      };
+    }
+
+    // Si la frase completa no aparece, se prueban todas las palabras por separado.
+    const fallbackTokens = searchTokens.filter((token) => token.length >= 2);
+    if (searchTokens.length > 1 && fallbackTokens.length > 1) {
+      const tokenWhere = and(
+        ...fallbackTokens.map(
+          (token) => sql`${normalizedText} LIKE ${`%${escapeLike(token)}%`}`,
+        ),
+        ...baseFilters,
+      )!;
+      const tokenOutcome = await runTextQuery(tokenWhere);
+      if (tokenOutcome.total > 0) {
+        return {
+          outcome: tokenOutcome,
+          matchKind: "palabras" as VerseMatchKind,
+          where: tokenWhere,
+        };
+      }
+    }
+
+    return { outcome: phraseOutcome, matchKind: "exacta" as VerseMatchKind, where: phraseWhere };
   }
 
   // 1) ¿Es una referencia del tipo «Juan 3:16», «Apocalipsis 1.7» o «1 Samuel 17»?
@@ -726,7 +1002,7 @@ export async function searchVerses(
 
   // 2) Sin texto de búsqueda: listar los versículos que cumplen los filtros.
   if (!hasQuery) {
-    const outcome = await runTextQuery(and(...baseFilters));
+    const outcome = await runTextQuery(and(...baseFilters)!);
     const filteredBook = opts.bookId
       ? books.find((candidate) => candidate.id === opts.bookId)
       : undefined;
@@ -748,30 +1024,101 @@ export async function searchVerses(
   }
 
   // 3) Búsqueda de texto libre, sin distinguir mayúsculas ni acentos.
-  // Primero se busca la frase exacta (palabras contiguas).
-  const phraseLike = `%${escapeLike(phrase)}%`;
-  let outcome = await runTextQuery(
-    and(sql`unaccent(lower(${verses.text})) LIKE ${phraseLike}`, ...baseFilters),
-  );
-  let matchKind: VerseMatchKind = "exacta";
+  const vocabulary = await getBibleVocabulary(books);
+  const correction = correctTokens(tokens, vocabulary);
+  const hasCorrections = correction.corrections.length > 0;
+  const correctedTokens = hasCorrections ? correction.tokens : tokens;
+  const correctedQuery = hasCorrections ? verseSearchPhrase(correctedTokens) : undefined;
+  const corrections = hasCorrections ? correction.corrections : undefined;
 
-  // Si la frase completa no aparece, se prueban todas las palabras por separado.
-  const fallbackTokens = tokens.filter((token) => token.length >= 2);
-  if (outcome.total === 0 && tokens.length > 1 && fallbackTokens.length > 1) {
-    const tokenConditions = fallbackTokens.map((token) => {
-      const tokenLike = `%${escapeLike(token)}%`;
-      return sql`unaccent(lower(${verses.text})) LIKE ${tokenLike}`;
+  const direct = await searchWithTokens(tokens);
+  if (direct && direct.outcome.total > 0) {
+    return responseFor({
+      matchKind: direct.matchKind,
+      highlightTokens: tokens,
+      where: direct.where,
+      outcome: direct.outcome,
     });
-    outcome = await runTextQuery(and(...tokenConditions, ...baseFilters));
-    matchKind = "palabras";
+  }
+
+  // 4) ¿Alguna palabra está mal escrita? Probar la consulta corregida.
+  if (hasCorrections) {
+    const corrected = await searchWithTokens(correctedTokens);
+    if (corrected && corrected.outcome.total > 0) {
+      return responseFor({
+        matchKind: "aproximada",
+        highlightTokens: correctedTokens,
+        where: corrected.where,
+        outcome: corrected.outcome,
+        corrections,
+        correctedQuery,
+      });
+    }
+  }
+
+  const activeTokens = correctedTokens;
+  const activePhrase = verseSearchPhrase(activeTokens);
+
+  // 5) Variantes morfológicas (plurales, conjugaciones) con lematización española.
+  const ftsVector = sql`to_tsvector('spanish', unaccent(${verses.text}))`;
+  const ftsQuery = sql`plainto_tsquery('spanish', ${activePhrase})`;
+  const ftsWhere = and(sql`${ftsVector} @@ ${ftsQuery}`, ...baseFilters)!;
+  const ftsOutcome = await runTextQuery(ftsWhere, [
+    sql`ts_rank_cd(${ftsVector}, ${ftsQuery}) desc`,
+  ]);
+  if (ftsOutcome.total > 0) {
+    return responseFor({
+      matchKind: "aproximada",
+      highlightTokens: activeTokens,
+      where: ftsWhere,
+      outcome: ftsOutcome,
+      corrections,
+      correctedQuery,
+    });
+  }
+
+  // 6) Coincidencias parciales: al menos la mitad de las palabras con contenido.
+  const significant = activeTokens.filter(
+    (token) => token.length >= 4 && !RELAXED_STOPWORDS.has(token),
+  );
+  const relaxedTokens =
+    significant.length > 0
+      ? significant
+      : activeTokens.filter((token) => token.length >= 2);
+  if (relaxedTokens.length > 0) {
+    const tokenConditions = relaxedTokens.map(
+      (token) => sql`${normalizedText} LIKE ${`%${escapeLike(token)}%`}`,
+    );
+    const matchCount = sql`(${sql.join(
+      tokenConditions.map(
+        (condition) => sql`case when ${condition} then 1 else 0 end`,
+      ),
+      sql` + `,
+    )})`;
+    const minMatches =
+      relaxedTokens.length === 1 ? 1 : Math.max(2, Math.ceil(relaxedTokens.length / 2));
+    const relaxedWhere = and(sql`${matchCount} >= ${minMatches}`, ...baseFilters)!;
+    const relaxedOutcome = await runTextQuery(relaxedWhere, [sql`${matchCount} desc`]);
+    if (relaxedOutcome.total > 0) {
+      return responseFor({
+        matchKind: "aproximada",
+        highlightTokens: activeTokens,
+        where: relaxedWhere,
+        outcome: relaxedOutcome,
+        corrections,
+        correctedQuery,
+      });
+    }
   }
 
   return {
     mode: "texto",
-    matchKind,
-    tokens,
-    results: outcome.rows.map(toResult),
-    total: outcome.total,
+    matchKind: "exacta",
+    tokens: activeTokens,
+    correctedQuery,
+    corrections,
+    results: [],
+    total: 0,
     limit,
     offset,
   };

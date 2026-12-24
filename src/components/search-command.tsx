@@ -81,10 +81,11 @@ export function SearchCommand() {
   const [verses, setVerses] = useState<VerseSuggestion[]>([]);
   const [verseTotal, setVerseTotal] = useState(0);
   const [verseMode, setVerseMode] = useState<"referencia" | "texto">("texto");
-  const [verseMatchKind, setVerseMatchKind] = useState<"referencia" | "exacta" | "palabras">(
-    "exacta",
-  );
+  const [verseMatchKind, setVerseMatchKind] = useState<
+    "referencia" | "exacta" | "palabras" | "aproximada"
+  >("exacta");
   const [verseTokens, setVerseTokens] = useState<string[]>([]);
+  const [verseCorrectedQuery, setVerseCorrectedQuery] = useState<string | null>(null);
   const [verseReference, setVerseReference] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(0);
@@ -151,6 +152,7 @@ export function SearchCommand() {
       setVerseTotal(0);
       setVerseReference(null);
       setVerseTokens([]);
+      setVerseCorrectedQuery(null);
       setVerseMatchKind("exacta");
       setLoading(false);
       setActive(0);
@@ -171,6 +173,7 @@ export function SearchCommand() {
           setVerseTotal(0);
           setVerseReference(null);
           setVerseTokens([]);
+          setVerseCorrectedQuery(null);
           setErrorText(
             "Demasiadas búsquedas seguidas. Espera unos segundos e inténtalo de nuevo.",
           );
@@ -182,8 +185,9 @@ export function SearchCommand() {
           verses?: VerseSuggestion[];
           verseTotal?: number;
           verseMode?: "referencia" | "texto";
-          verseMatchKind?: "referencia" | "exacta" | "palabras";
+          verseMatchKind?: "referencia" | "exacta" | "palabras" | "aproximada";
           verseTokens?: string[];
+          verseCorrectedQuery?: string | null;
           verseReference?: string | null;
         };
         if (controller.signal.aborted) return;
@@ -193,6 +197,7 @@ export function SearchCommand() {
         setVerseMode(data.verseMode ?? "texto");
         setVerseMatchKind(data.verseMatchKind ?? "exacta");
         setVerseTokens(data.verseTokens ?? []);
+        setVerseCorrectedQuery(data.verseCorrectedQuery ?? null);
         setVerseReference(data.verseReference ?? null);
         setOfflineMode(false);
         setErrorText("");
@@ -208,6 +213,7 @@ export function SearchCommand() {
           setVerseTotal(0);
           setVerseReference(null);
           setVerseTokens([]);
+          setVerseCorrectedQuery(null);
           setVerseMatchKind("exacta");
           setOfflineMode(true);
           setActive(0);
@@ -216,6 +222,7 @@ export function SearchCommand() {
           setVerses([]);
           setVerseTotal(0);
           setVerseTokens([]);
+          setVerseCorrectedQuery(null);
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -240,6 +247,7 @@ export function SearchCommand() {
     setVerseTotal(0);
     setVerseReference(null);
     setVerseTokens([]);
+    setVerseCorrectedQuery(null);
     setVerseMatchKind("exacta");
     setActive(0);
   }
@@ -303,11 +311,15 @@ export function SearchCommand() {
       ? ""
       : verseMode === "referencia" && verseReference
         ? ` · ${verseReference}`
-        : verseMatchKind === "palabras"
-          ? " · todas las palabras"
-          : verseTokens.length > 1
-            ? " · frase exacta"
-            : "";
+        : verseCorrectedQuery
+          ? ` · se corrigió a «${verseCorrectedQuery}»`
+          : verseMatchKind === "aproximada"
+            ? " · coincidencias aproximadas"
+            : verseMatchKind === "palabras"
+              ? " · todas las palabras"
+              : verseTokens.length > 1
+                ? " · frase exacta"
+                : "";
 
   return (
     <>

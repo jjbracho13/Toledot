@@ -161,13 +161,68 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       ? "Referencia reconocida"
       : verseSearch?.mode === "filtro"
         ? "Filtro por libro, capítulo y versículo"
-        : "Búsqueda por texto en RV-SDV";
+        : verseSearch?.matchKind === "aproximada"
+          ? "Coincidencias aproximadas"
+          : "Búsqueda por texto en RV-SDV";
   const exactPhraseHint =
     verseSearch?.mode === "texto" &&
     verseSearch.matchKind === "exacta" &&
     (verseSearch.tokens?.length ?? 0) > 1;
   const wordsFallbackHint =
     verseSearch?.mode === "texto" && verseSearch.matchKind === "palabras";
+  const approximateHint =
+    verseSearch?.mode === "texto" && verseSearch.matchKind === "aproximada";
+  const correctedQuery = verseSearch?.correctedQuery ?? "";
+  const hasCorrections = Boolean(correctedQuery);
+  const bookFacets = verseSearch?.bookFacets ?? [];
+  const verseFacetHref = (bookId: string) => {
+    const params = new URLSearchParams({ tipo: "versiculos" });
+    if (q) params.set("q", q);
+    if (validTestament) params.set("testamento", validTestament);
+    params.set("libro", bookId);
+    if (validChapter) params.set("capitulo", String(validChapter));
+    if (validVerse) params.set("versiculo", String(validVerse));
+    return `/buscar?${params.toString()}`;
+  };
+  const bookFacetsNav =
+    bookFacets.length > 1 && !validBook ? (
+      <div className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+        <span className="font-semibold text-fg">Libros con coincidencias:</span>
+        {bookFacets.map((facet) => (
+          <Link
+            key={facet.bookId}
+            href={verseFacetHref(facet.bookId)}
+            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 transition hover:border-accent/40 hover:text-accent"
+          >
+            {facet.book}
+            <span className="tabular-nums text-muted/70">{facet.count}</span>
+          </Link>
+        ))}
+      </div>
+    ) : null;
+  const correctionAndApproxHint = (
+    <>
+      {hasCorrections && (
+        <p className="mb-3 flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
+          <Search className="mt-0.5 size-3.5 shrink-0 text-accent" />
+          <span>
+            <strong className="text-fg">Se corrigió la búsqueda:</strong> «{q}» → «
+            {correctedQuery}». Se muestran las coincidencias más cercanas.
+          </span>
+        </p>
+      )}
+      {approximateHint && !hasCorrections && (
+        <p className="mb-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-muted">
+          <Search className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>
+            <strong className="text-fg">Coincidencias aproximadas:</strong> no se encontró la
+            frase exacta, pero se muestran versículos que contienen las palabras buscadas o
+            variantes de ellas, ordenados por relevancia.
+          </span>
+        </p>
+      )}
+    </>
+  );
   const verseHref = (page: number) => {
     const params = new URLSearchParams({ tipo: "versiculos" });
     if (q) params.set("q", q);
@@ -495,6 +550,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                   </Link>
                 </span>
               </div>
+              {correctionAndApproxHint}
+              {bookFacetsNav}
               {exactPhraseHint && (
                 <p className="mb-3 flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
                   <Search className="mt-0.5 size-3.5 shrink-0 text-accent" />
@@ -758,9 +815,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                       {verseTotal === 1 ? "versículo" : "versículos"}
                       {verseSearch?.mode === "referencia" && verseSearch.reference
                         ? ` en ${verseSearch.reference}`
-                        : verseSearch?.mode === "texto" && verseSearch.matchKind === "palabras"
-                          ? ` con todas las palabras de «${q}» (sin frase exacta)`
-                          : " con «" + q + "»"}
+                        : verseSearch?.correctedQuery
+                          ? ` · se corrigió a «${verseSearch.correctedQuery}»`
+                          : verseSearch?.mode === "texto" && verseSearch.matchKind === "palabras"
+                            ? ` con todas las palabras de «${q}» (sin frase exacta)`
+                            : verseSearch?.mode === "texto" &&
+                                verseSearch.matchKind === "aproximada"
+                              ? ` con coincidencias aproximadas de «${q}»`
+                              : " con «" + q + "»"}
                       {verseTotal > verseResults.length
                         ? ` · mostrando ${verseResults.length}`
                         : ""}
@@ -781,7 +843,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                     una palabra más corta o una referencia como «Apocalipsis 1:7».
                   </p>
                 ) : (
-                  <ol className="space-y-3">
+                  <>
+                    {correctionAndApproxHint}
+                    {bookFacetsNav}
+                    <ol className="space-y-3">
                     {verseResults.map((verse) => (
                       <li
                         key={`${verse.bookId}-${verse.chapter}-${verse.verse}`}
@@ -820,7 +885,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                         </p>
                       </li>
                     ))}
-                  </ol>
+                    </ol>
+                  </>
                 )}
               </section>
             </div>

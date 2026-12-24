@@ -28,6 +28,8 @@ export async function GET(request: Request) {
       verseMode: "texto",
       verseMatchKind: "exacta",
       verseTokens: [],
+      verseCorrectedQuery: null,
+      verseCorrections: [],
     });
   }
 
@@ -60,6 +62,9 @@ export async function GET(request: Request) {
       verseMode: verseSearch.mode,
       verseMatchKind: verseSearch.matchKind,
       verseTokens: verseSearch.tokens,
+      verseCorrectedQuery: verseSearch.correctedQuery ?? null,
+      verseCorrections: verseSearch.corrections ?? [],
+      verseBookFacets: verseSearch.bookFacets ?? [],
       verseReference: parsedReference?.reference ?? verseSearch.reference ?? null,
     });
   } catch (error) {

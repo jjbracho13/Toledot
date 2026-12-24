@@ -48,6 +48,54 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await expect(page.locator("main")).toContainText("1 Juan 5:5");
   });
 
+  test("búsqueda tolerante a erratas, tildes y variantes de palabras", async ({ page }) => {
+    // Errata en una palabra: «corrona» se corrige a «corona».
+    await page.goto("/buscar?tipo=versiculos&q=" + encodeURIComponent("corrona de justicia"));
+    await expect(page.locator("main")).toContainText("Se corrigió la búsqueda:");
+    await expect(page.locator("main")).toContainText("corona de justicia");
+    await expect(page.locator("main ol > li")).toHaveCount(1);
+    await expect(page.locator("main ol > li").first()).toContainText("2 Timoteo 4:8");
+    await expect(page.locator("main ol > li").first()).toContainText(/corona de justicia/i);
+
+    // Variantes morfológicas: «coronas» también encuentra «corona».
+    await page.goto("/buscar?tipo=versiculos&q=" + encodeURIComponent("coronas de justicia"));
+    await expect(page.locator("main")).toContainText("Coincidencias aproximadas:");
+    await expect(page.locator("main ol > li").first()).toContainText("2 Timoteo 4:8");
+
+    // Frase recordada de forma incompleta: no exige que todas las palabras estén juntas.
+    await page.goto(
+      "/buscar?tipo=versiculos&q=" +
+        encodeURIComponent("corona de justicia que le dara el juez justo"),
+    );
+    await expect(page.locator("main")).toContainText("Coincidencias aproximadas:");
+    await expect(page.locator("main ol > li").first()).toContainText("2 Timoteo 4:8");
+
+    // Sin tildes también resalta la palabra original con tilde.
+    await page.goto("/buscar?tipo=versiculos&q=corazon");
+    await expect(page.locator("main ol > li").first()).toContainText(/corazón/i);
+    await expect(page.locator("main mark").first()).toContainText("corazón");
+
+    // Errata más larga: «misericordya» se corrige a «misericordia».
+    await page.goto("/buscar?tipo=versiculos&q=misericordya");
+    await expect(page.locator("main")).toContainText("Se corrigió la búsqueda:");
+    await expect(page.locator("main")).toContainText(/386\s+versículos/);
+  });
+
+  test("libros con coincidencias y erratas en personajes", async ({ page }) => {
+    await page.goto("/buscar?q=corona");
+    await expect(page.locator("main")).toContainText("Libros con coincidencias:");
+    const timoteoFacet = page.getByRole("link", { name: /2 Timoteo/ }).first();
+    await expect(timoteoFacet).toBeVisible();
+    await timoteoFacet.click();
+    await expect(page).toHaveURL(/libro=2TI/);
+    await expect(page.locator("main")).toContainText("2 Timoteo 4:8");
+
+    await page.goto("/buscar?q=matuzalen");
+    await expect(page.locator("main")).toContainText("Matusalén");
+    await page.goto("/buscar?q=dabid");
+    await expect(page.locator("main")).toContainText("David");
+  });
+
   test("filtros por libro, capítulo y versículo acotan la búsqueda bíblica", async ({ page }) => {
     await page.goto("/buscar?tipo=versiculos");
     await page.getByLabel("Buscar en el texto bíblico").fill("vida eterna");
@@ -126,6 +174,11 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     );
     await expect(dialog).toContainText(/1\s+versículo/);
     await expect(dialog).toContainText(/frase exacta/i);
+
+    // También sugiere resultados si el usuario escribe una palabra con errata.
+    await input.fill("corrona de justicia");
+    await expect(dialog.getByRole("option").first()).toContainText(/corona de justicia/i);
+    await expect(dialog).toContainText(/se corrigió a «corona de justicia»/i);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
