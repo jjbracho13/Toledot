@@ -22,6 +22,38 @@ for (const book of books) {
   });
 }
 
+/* Integridad de la Biblia embebida: 66 libros completos, de Génesis a Apocalipsis */
+const chapterCount = books.reduce((sum, book) => sum + book.chapters.length, 0);
+const verseCount = books.reduce(
+  (sum, book) => sum + book.chapters.reduce((total, chapter) => total + chapter.length, 0),
+  0,
+);
+if (books.length !== 66) errors.push(`Biblia: se esperaban 66 libros y hay ${books.length}`);
+if (books[0]?.name !== "Génesis") errors.push("Biblia: el primer libro debe ser Génesis");
+if (books.at(-1)?.name !== "Apocalipsis") {
+  errors.push("Biblia: el último libro debe ser Apocalipsis");
+}
+if (books.some((book, index) => book.order !== index + 1)) {
+  errors.push("Biblia: el orden de los libros no es consecutivo del 1 al 66");
+}
+for (const book of books) {
+  if (book.chapters.length === 0) errors.push(`Biblia: ${book.name} no tiene capítulos`);
+  book.chapters.forEach((chapter, index) => {
+    if (chapter.length === 0) {
+      errors.push(`Biblia: ${book.name} ${index + 1} no tiene versículos`);
+    }
+    if (chapter.some((verse) => verse.trim().length === 0)) {
+      errors.push(`Biblia: ${book.name} ${index + 1} contiene versículos vacíos`);
+    }
+  });
+}
+if (chapterCount !== 1189) {
+  errors.push(`Biblia: se esperaban 1 189 capítulos y hay ${chapterCount}`);
+}
+if (verseCount !== 31092) {
+  errors.push(`Biblia: se esperaban 31 092 versículos y hay ${verseCount}`);
+}
+
 function checkCitation(label: string, citation: Citation) {
   const max = verseCounts.get(`${citation.book}|${citation.chapter}`);
   const end = citation.verseEnd ?? citation.verseStart;
@@ -146,7 +178,7 @@ console.log(
     `Lugares: ${places.length}`,
     `Linajes: ${lineages.length}`,
     `Planes: ${studyPlans.length}`,
-    `Versículos indexados: ${[...verseCounts.values()].reduce((a, b) => a + b, 0)}`,
+    `Biblia: ${books.length} libros · ${chapterCount} capítulos · ${verseCount} versículos (Génesis → Apocalipsis)`,
   ].join(" · "),
 );
 

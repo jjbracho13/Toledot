@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-static";
 
-const SECTIONS = ["personas", "linajes", "estaticas", "planes"];
+const SECTIONS = ["personas", "linajes", "biblia", "estaticas", "planes"];
 
 export function GET() {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");

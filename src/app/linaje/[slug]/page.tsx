@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, BookOpen, Clock3, GitBranch, Star, Users } from "lucide-react";
 import { getGraph } from "@/lib/queries";
 import { lineages, lineageById } from "@/data/lineages";
+import { bibleHrefForReference } from "@/lib/bible-links";
 import { formatYear, lifespanLabel } from "@/lib/utils";
 import { Breadcrumbs, PageHeader, Stat, Tag } from "@/components/ui";
 import { LineageChain } from "@/components/tree-view";
@@ -91,17 +92,14 @@ export default async function LineagePage({ params }: { params: Promise<Params> 
               Línea mesiánica
             </Tag>
           )}
-          <a
-            href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(
-              lineage.citation,
-            )}&version=RVR1960`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href={bibleHrefForReference(lineage.citation)}
+            prefetch={false}
             className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted transition hover:border-accent/40 hover:text-accent"
           >
             <BookOpen className="size-3" />
             {lineage.citation}
-          </a>
+          </Link>
         </div>
       </PageHeader>
 

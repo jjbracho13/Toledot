@@ -7,7 +7,7 @@
  *    en segundo plano (red primero, caché como respaldo).
  */
 
-const VERSION = "toledot-v2";
+const VERSION = "toledot-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";
@@ -19,6 +19,7 @@ const PRECACHE = [
   "/icons/icon-512.png",
   "/manifest.webmanifest",
   "/offline-people.json",
+  "/biblia",
 ];
 
 self.addEventListener("install", (event) => {

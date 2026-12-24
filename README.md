@@ -11,8 +11,8 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 ### Contenido bíblico
 
 - **541 personajes** de toda la Escritura: patriarcas antediluvianos, tabla de las naciones, patriarcas postdiluvianos, Esaú/Edom, las doce tribus, la casa de Leví, la línea davídica, reyes de Judá e Israel, jueces, Rut, profetas, exilio, apóstoles y familias del Nuevo Testamento.
-- **1 186 citas bíblicas** enlazadas al pasaje exacto (libro, capítulo y versículos), con apertura directa en BibleGateway (RVR1960).
-- **Texto bíblico embebido**: 31 092 versículos de la **Reina-Valera 1909, edición Sonido de Vida (RV-SDV)**, licencia CC BY 4.0, para leer las citas dentro de la propia aplicación.
+- **1 186 citas bíblicas** enlazadas al pasaje exacto (libro, capítulo y versículos), con apertura directa en el lector bíblico interno de Toledot.
+- **Biblia completa integrada** (`/biblia`): 66 libros, 1 189 capítulos y 31 092 versículos de la **Reina-Valera 1909, edición Sonido de Vida (RV-SDV)** (licencia CC BY 4.0), de Génesis a Apocalipsis, con navegación por libro y capítulo, capítulos anterior/siguiente y resaltado del pasaje citado. Sin anuncios, sin rastreadores y sin salir de la aplicación.
 - **46 matrimonios**, **26 acontecimientos cronológicos**, **37 lugares** y **8 linajes curados**.
 - **3 planes de estudio** de siete días con pasos, enfoque, descripción y citas verificadas.
 - **Edades y años de vida** tal como los declara el texto. Cuando la Biblia no revela una edad se indica «No revelado». Las edades deducidas se marcan con `ageEstimated` y se muestran con «≈».
@@ -23,6 +23,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **Árbol genealógico interactivo** por personaje: descendencia y ascendencia, con diseños vertical, horizontal y radial, desplazamiento, zoom (rueda, botones y teclado) y selección de nodos.
 - **Línea de tiempo de coetáneos** para situar a cada personaje junto a quienes vivieron cerca de su época.
 - **Genealogías en paralelo** (`/genealogias`): compara varios linajes lado a lado, incluidos Mateo 1 y Lucas 3.
+- **Lector bíblico interno** (`/biblia/[libro]/[capítulo]`): lectura de la Biblia completa por capítulos, navegación entre capítulos y libros, índice de los 66 libros, anclas por versículo (`#v7`) y pasaje destacado (`?v=7-10`). Las citas de personajes, lugares, cronología, planes y búsqueda abren este lector con el versículo o rango resaltado.
 - **Cronología con cuatro sistemas**: AM bíblico, Ussher, Septuaginta (LXX) y cronología arqueológica, con conmutador (`?sistema=`).
 - **Mapa geográfico real** (`/lugares`) con Leaflet y OpenStreetMap, agrupación de marcadores (clústeres), popups con enlace a la ficha, filtro por región y vista esquemática SVG alternativa (`?mapa=esquematico`).
 - **Árbol genealógico unificado** (`/arbol`): red completa por generaciones con filtro por linaje, descendencia desde cualquier personaje, filtro por testamento y ruta destacada entre dos personajes.
@@ -46,7 +47,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **`/buscar` con modo «Todo» y pestañas especializadas**:
   - **Todo** (por defecto): si escribes una referencia como `Apocalipsis 1:7` abre directamente el texto bíblico; si escribes una palabra o frase como `nubes`, muestra personajes y todas las coincidencias en el texto bíblico (con enlace a la lista completa).
   - **Personajes**: búsqueda tolerante a acentos y erratas (`pg_trgm` + normalización), filtros por testamento, género, edad y etiqueta, y ordenación por relevancia, nombre, nacimiento o longevidad.
-  - **Texto bíblico**: reconoce referencias como `Juan 3:16`, `Apocalipsis 1.7`, `1 Samuel 17:4-7` o abreviaturas como `Ap 1:7` y `Sal 23`; busca palabras o frases sin distinguir mayúsculas ni acentos en los 31 092 versículos; filtros por testamento y libro, resaltado de coincidencias, paginación de 25 resultados y enlace a BibleGateway RVR1960.
+  - **Texto bíblico**: reconoce referencias como `Juan 3:16`, `Apocalipsis 1.7`, `1 Samuel 17:4-7` o abreviaturas como `Ap 1:7` y `Sal 23`; busca palabras o frases sin distinguir mayúsculas ni acentos en los 31 092 versículos; filtros por testamento y libro, resaltado de coincidencias, paginación de 25 resultados y enlace interno «Leer en contexto» al lector bíblico.
 - **Etiquetas populares** y filtro por etiqueta en el directorio (`/personajes?tag=rey`).
 - **Historial local de búsquedas** (últimas 8, guardado en el dispositivo, con opción de borrarlo).
 - **Enlaces cruzados** entre resultados de personajes y de texto bíblico.
@@ -55,8 +56,8 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 - **TypeScript estricto**, Drizzle ORM + postgres.js, Zod en servidor y Tailwind CSS v4.
 - **Validador de datos** (`npm run data:validate`): comprueba IDs únicos, referencias bíblicas válidas, padres/madres existentes, fechas coherentes, citas de lugares y planes.
-- **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico, resaltado y referencias bíblicas, y utilidades).
-- **Pruebas de extremo a extremo** con Playwright (34 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
+- **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico, resaltado, referencias y enlaces bíblicos, integridad de los 66 libros, y utilidades).
+- **Pruebas de extremo a extremo** con Playwright (36 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lector de la Biblia interna, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
 - **Migración inicial Drizzle** en `drizzle/0000_init_toledot.sql` (11 tablas + extensión `pg_trgm` e índice de búsqueda).
 - **Integración continua** en `.github/workflows/ci.yml`: tipos, validación, tests, base de datos PostgreSQL 17, build y E2E.
 - **Copias de seguridad** con `scripts/backup.sh` y `scripts/restore.sh`.
@@ -64,11 +65,11 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 ### PWA, accesibilidad, SEO e i18n
 
-- **PWA instalable**: manifiesto con accesos directos (buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v2 con precarga de la página offline y del índice de personajes.
+- **PWA instalable**: manifiesto con accesos directos (Biblia, buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v3 con precarga de la página offline, del índice de personajes y del índice bíblico.
 - **Sin conexión**: navegaciones con red primero y respaldo cacheado; `/offline.html` permite buscar en el índice local de 541 personajes; el buscador rápido (`⌘K`) también usa ese índice si la API no responde.
 - **Accesibilidad**: enlace «Saltar al contenido principal», foco visible, trampa de foco y cierre con Escape en el menú móvil y el buscador, `aria-current` en la navegación activa, regiones `status`/`alert` y respeto a `prefers-reduced-motion`.
 - **Tres temas**: claro, pergamino (sepia) y oscuro, con detección de preferencia del sistema y persistencia local.
-- **SEO**: metadatos y canonical por página, Open Graph/Twitter, imagen OG dinámica, JSON-LD (`WebSite`, `WebApplication`, `Person`, `BreadcrumbList`), `robots.txt` y sitemap dividido (`/sitemap.xml` → `/sitemaps/personas.xml`, `linajes.xml`, `estaticas.xml`, `planes.xml`).
+- **SEO**: metadatos y canonical por página, Open Graph/Twitter, imagen OG dinámica, JSON-LD (`WebSite`, `WebApplication`, `Person`, `BreadcrumbList`), `robots.txt` y sitemap dividido (`/sitemap.xml` → `/sitemaps/personas.xml`, `linajes.xml`, `biblia.xml`, `estaticas.xml`, `planes.xml`).
 - **i18n parcial**: interfaz y datos en español; introducción en inglés en `/en` con enlaces directos y diccionario ligero (`src/lib/i18n.ts`).
 
 ---
@@ -361,7 +362,7 @@ Todas las relaciones por usuario usan borrado en cascada.
 - **Edades deducidas**: se marcan explícitamente con `ageEstimated` y el prefijo «≈».
 - **Mateo 1 frente a Lucas 3**: se presentan como linajes separados y curados. No se fuerzan parentescos duplicados para armonizar ambas genealogías; la página de Lucas explica las diferencias (Cainán, Natán, Admin/Arni…).
 - **Nombres y referencias en español**: por ejemplo, «Matusalén» y «Génesis 5:25-27».
-- **Texto bíblico**: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), CC BY 4.0. Las citas enlazan además a BibleGateway RVR1960.
+- **Texto bíblico**: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), CC BY 4.0. La Biblia completa está integrada en `/biblia` y todas las citas enlazan al lector interno con el pasaje resaltado; no se enlaza a sitios externos con publicidad ni se incrusta la RVR1960 (protegida por derechos de autor).
 
 ---
 
@@ -369,7 +370,7 @@ Todas las relaciones por usuario usan borrado en cascada.
 
 - Manifiesto en `/manifest.webmanifest` con accesos directos a las secciones principales.
 - Iconos en `/icons` (192, 512, maskable y Apple Touch).
-- Service worker `public/sw.js` (versión `toledot-v2`): red primero para navegación, caché para estáticos, exclusión de API/privados/`/mi-espacio` y del HTML de sesión, y caché del índice `/offline-people.json`.
+- Service worker `public/sw.js` (versión `toledot-v3`): red primero para navegación, caché para estáticos, exclusión de API/privados/`/mi-espacio` y del HTML de sesión, y caché del índice `/offline-people.json` y de `/biblia`.
 - Página de respaldo `/offline.html` con búsqueda de personajes en el índice local.
 - El registro del service worker solo se activa en producción (`npm run build && npm start` o Docker).
 

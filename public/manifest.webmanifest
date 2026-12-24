@@ -43,6 +43,11 @@
   ],
   "shortcuts": [
     {
+      "name": "Biblia completa",
+      "url": "/biblia",
+      "description": "Lee la Biblia completa integrada en Toledot"
+    },
+    {
       "name": "Buscar personajes",
       "url": "/buscar",
       "description": "Busca entre todos los personajes bíblicos"

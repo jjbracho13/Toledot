@@ -223,6 +223,11 @@ body::before {
       transparent
     );
   }
+
+  .verse:target {
+    background-color: var(--accent-soft);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent);
+  }
 }
 
 @keyframes rise {

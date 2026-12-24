@@ -8,6 +8,7 @@ import { MobileNav } from "./mobile-nav";
 import { NavLinks } from "./nav-links";
 
 const navLinks = [
+  { href: "/biblia", label: "Biblia" },
   { href: "/personajes", label: "Personajes" },
   { href: "/linajes", label: "Linajes" },
   { href: "/genealogias", label: "Genealogías" },

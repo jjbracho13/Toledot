@@ -30,6 +30,11 @@ export function SiteFooter() {
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             <li>
+              <Link href="/biblia" className="link-quiet">
+                Biblia completa
+              </Link>
+            </li>
+            <li>
               <Link href="/personajes" className="link-quiet">
                 Todos los personajes
               </Link>

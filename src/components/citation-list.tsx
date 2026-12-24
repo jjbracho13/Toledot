@@ -1,5 +1,7 @@
-import { BookOpen, ChevronDown, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BookOpen, ChevronDown } from "lucide-react";
 import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL } from "@/lib/bible-meta";
+import { bibleHref } from "@/lib/bible-links";
 import { formatCitation } from "@/lib/utils";
 
 type CitationItem = {
@@ -89,23 +91,26 @@ export function CitationList({
                   ) : (
                     <p className="text-xs text-muted">
                       El texto de esta referencia no está disponible en la versión
-                      embebida. Puedes consultarlo en el enlace externo.
+                      embebida. Puedes leer el capítulo completo en la Biblia integrada.
                     </p>
                   )}
 
                   <div className="mt-2.5 flex items-center justify-between gap-2">
                     <span className="text-[10px] text-muted/70">RV-SDV</span>
-                    <a
-                      href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(
-                        reference,
-                      )}&version=RVR1960`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href={bibleHref(
+                        citation.book,
+                        citation.chapter,
+                        citation.verseStart,
+                        citation.verseEnd ?? citation.verseStart,
+                      )}
+                      prefetch={false}
+                      aria-label={`Leer ${reference} en la Biblia`}
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline"
                     >
-                      Leer en BibleGateway
-                      <ExternalLink className="size-3" />
-                    </a>
+                      Leer en la Biblia
+                      <ArrowRight className="size-3" />
+                    </Link>
                   </div>
                 </div>
               </details>

@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CornerDownLeft,
-  ExternalLink,
   Search,
   SearchX,
   Users,
@@ -22,6 +21,7 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { HeroSearch } from "@/components/hero-search";
 import { HighlightedText } from "@/components/highlighted-text";
 import { parseBibleReference } from "@/lib/bible-reference";
+import { bibleHref } from "@/lib/bible-links";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Buscar en la Biblia" };
@@ -33,15 +33,6 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function pick(value: string | string[] | undefined): string {
   return typeof value === "string" ? value : "";
-}
-
-function bibleGatewayUrl(book: string, chapter: number, verseStart?: number, verseEnd?: number) {
-  const reference = `${book} ${chapter}${
-    verseStart ? `:${verseStart}${verseEnd ? `-${verseEnd}` : ""}` : ""
-  }`;
-  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(
-    reference,
-  )}&version=RVR1960`;
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
@@ -434,15 +425,19 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                         <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted">
                           {verse.testament === "NT" ? "Nuevo Testamento" : "Antiguo Testamento"}
                         </span>
-                        <a
-                          href={bibleGatewayUrl(verse.book, verse.chapter, verse.verse, verse.verse)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted transition hover:text-accent"
+                        <Link
+                          href={bibleHref(
+                            verse.book,
+                            verse.chapter,
+                            verse.verse,
+                            verse.verse,
+                          )}
+                          prefetch={false}
+                          className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted transition hover:border-accent/40 hover:text-accent"
                         >
-                          RVR1960
-                          <ExternalLink className="size-3" />
-                        </a>
+                          <BookOpenText className="size-3" />
+                          Leer en contexto
+                        </Link>
                       </div>
                     </div>
                     <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
@@ -690,9 +685,24 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                             <BookOpenText className="size-3.5" />
                             {verse.book} {verse.chapter}:{verse.verse}
                           </span>
-                          <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted">
-                            {verse.testament === "NT" ? "Nuevo Testamento" : "Antiguo Testamento"}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted">
+                              {verse.testament === "NT" ? "Nuevo Testamento" : "Antiguo Testamento"}
+                            </span>
+                            <Link
+                              href={bibleHref(
+                                verse.book,
+                                verse.chapter,
+                                verse.verse,
+                                verse.verse,
+                              )}
+                              prefetch={false}
+                              className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted transition hover:border-accent/40 hover:text-accent"
+                            >
+                              <BookOpenText className="size-3" />
+                              Leer en contexto
+                            </Link>
+                          </div>
                         </div>
                         <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
                           {verseSearch?.mode === "texto" ? (

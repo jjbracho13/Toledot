@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { allPeople } from "@/data";
+import { getBibleBooks } from "@/data/bible";
 import { lineages } from "@/data/lineages";
 import { places } from "@/data/places";
 import { studyPlans } from "@/data/study-plans";
@@ -23,6 +24,7 @@ function escapeXml(value: string): string {
 function sections(): Record<string, Entry[]> {
   const staticPages: [string, number][] = [
     ["/", 1],
+    ["/biblia", 0.9],
     ["/personajes", 0.9],
     ["/linajes", 0.8],
     ["/genealogias", 0.8],
@@ -52,6 +54,13 @@ function sections(): Record<string, Entry[]> {
       changefreq: "monthly" as const,
       priority: 0.7,
     })),
+    biblia: getBibleBooks().flatMap((book) =>
+      book.chapters.map((_, index) => ({
+        path: `/biblia/${book.slug}/${index + 1}`,
+        changefreq: "monthly" as const,
+        priority: 0.5,
+      })),
+    ),
     planes: studyPlans.map((plan) => ({
       path: `/planes/${plan.id}`,
       changefreq: "monthly" as const,
