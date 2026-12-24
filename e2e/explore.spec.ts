@@ -26,6 +26,56 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
   });
 
 
+  test("búsqueda por frase exacta y por coincidencias de palabras en toda la Biblia", async ({
+    page,
+  }) => {
+    await page.goto("/buscar?tipo=versiculos&q=" + encodeURIComponent("porque de tal manera"));
+    await expect(page.locator("main")).toContainText("Frase exacta:");
+    await expect(page.locator("main")).toContainText(/1\s+versículo/);
+    await expect(page.locator("main ol > li")).toHaveCount(1);
+    await expect(page.locator("main ol > li").first()).toContainText("Juan 3:16");
+    await expect(page.locator("main ol > li").first()).toContainText(
+      /Porque de tal manera amó Dios/i,
+    );
+    await expect(page.locator("main mark").first()).toBeVisible();
+
+    // La frase no existe tal cual, pero todas sus palabras sí: coincidencias.
+    await page.goto("/buscar?tipo=versiculos&q=" + encodeURIComponent("Dios mundo cree"));
+    await expect(page.locator("main")).toContainText("No se encontró la frase exacta");
+    await expect(page.locator("main")).toContainText("todas las palabras");
+    await expect(page.locator("main ol > li")).toHaveCount(2);
+    await expect(page.locator("main ol > li").first()).toContainText("Juan 3:16");
+    await expect(page.locator("main")).toContainText("1 Juan 5:5");
+  });
+
+  test("filtros por libro, capítulo y versículo acotan la búsqueda bíblica", async ({ page }) => {
+    await page.goto("/buscar?tipo=versiculos");
+    await page.getByLabel("Buscar en el texto bíblico").fill("vida eterna");
+    await page.getByLabel("Filtrar por libro").selectOption("JHN");
+    await page.getByLabel("Filtrar por capítulo").fill("3");
+    await page.getByLabel("Filtrar por versículo").fill("16");
+    await page.getByRole("button", { name: "Buscar en la Biblia" }).click();
+
+    await expect(page).toHaveURL(/tipo=versiculos/);
+    await expect(page).toHaveURL(/libro=JHN/);
+    await expect(page).toHaveURL(/capitulo=3/);
+    await expect(page).toHaveURL(/versiculo=16/);
+    await expect(page.locator("main")).toContainText("Filtros activos:");
+    await expect(page.locator("main")).toContainText(/capítulo 3 · versículo 16/);
+    await expect(page.locator("main ol > li")).toHaveCount(1);
+    await expect(page.locator("main ol > li").first()).toContainText("Juan 3:16");
+    await expect(page.locator("main ol > li").first()).toContainText(/vida eterna/i);
+
+    // Sin texto de búsqueda: se puede abrir directamente un versículo por filtros.
+    await page.goto("/buscar?tipo=versiculos&libro=JHN&capitulo=3&versiculo=16");
+    await expect(page.locator("main")).toContainText("Filtro por libro, capítulo y versículo");
+    await expect(page.locator("main ol > li")).toHaveCount(1);
+    await expect(page.locator("main ol > li").first()).toContainText("Juan 3:16");
+    await expect(page.locator("main ol > li").first()).toContainText(
+      /Porque de tal manera amó Dios/i,
+    );
+  });
+
   test("una referencia o una palabra en el buscador general encuentra versículos", async ({
     page,
   }) => {
@@ -69,6 +119,13 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await input.fill("nubes");
     await expect(dialog.getByRole("option").first()).toContainText(/nubes/i);
     await expect(dialog).toContainText(/51\s+versículos/);
+
+    await input.fill("porque de tal manera");
+    await expect(dialog.getByRole("option").first()).toContainText(
+      /Porque de tal manera amó Dios/i,
+    );
+    await expect(dialog).toContainText(/1\s+versículo/);
+    await expect(dialog).toContainText(/frase exacta/i);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);

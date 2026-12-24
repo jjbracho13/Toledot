@@ -26,6 +26,8 @@ export async function GET(request: Request) {
       verses: [],
       verseTotal: 0,
       verseMode: "texto",
+      verseMatchKind: "exacta",
+      verseTokens: [],
     });
   }
 
@@ -56,6 +58,8 @@ export async function GET(request: Request) {
       })),
       verseTotal: verseSearch.total,
       verseMode: verseSearch.mode,
+      verseMatchKind: verseSearch.matchKind,
+      verseTokens: verseSearch.tokens,
       verseReference: parsedReference?.reference ?? verseSearch.reference ?? null,
     });
   } catch (error) {

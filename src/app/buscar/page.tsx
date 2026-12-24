@@ -10,7 +10,12 @@ import {
   X,
 } from "lucide-react";
 import { getBibleBooks } from "@/data/bible";
-import { getPopularTags, listPeople, searchVerses } from "@/lib/queries";
+import {
+  getPopularTags,
+  listPeople,
+  searchVerses,
+  type VerseSearchOptions,
+} from "@/lib/queries";
 import { PersonCard } from "@/components/person-card";
 import { SearchFilters } from "@/components/search-filters";
 import {
@@ -41,20 +46,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const books = getBibleBooks();
   const rawTipo = pick(sp.tipo);
   const referenceQuery = q ? parseBibleReference(q, books) : null;
-  // Sin pestaña explícita: si es una referencia bíblica se abre el texto;
-  // si es una palabra o frase se buscan personajes y versículos a la vez.
-  const tipo: "personajes" | "versiculos" | "todo" =
-    rawTipo === "versiculos"
-      ? "versiculos"
-      : rawTipo === "personajes"
-        ? "personajes"
-        : q
-          ? referenceQuery
-            ? "versiculos"
-            : "todo"
-          : "todo";
-  const historyTipo: "personajes" | "versiculos" =
-    tipo === "versiculos" ? "versiculos" : "personajes";
   const testament = pick(sp.testamento);
   const gender = pick(sp.genero);
   const onlyAges = pick(sp.edades) === "1";
@@ -71,7 +62,44 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const validTestament = testament === "AT" || testament === "NT" ? testament : "";
   const bookParam = pick(sp.libro).trim();
   const validBook = books.some((book) => book.id === bookParam) ? bookParam : "";
+  const chapterParam = Number.parseInt(pick(sp.capitulo), 10);
+  const validChapter =
+    Number.isInteger(chapterParam) && chapterParam >= 1 && chapterParam <= 150
+      ? chapterParam
+      : undefined;
+  const verseParam = Number.parseInt(pick(sp.versiculo), 10);
+  const validVerse =
+    Number.isInteger(verseParam) && verseParam >= 1 && verseParam <= 176
+      ? verseParam
+      : undefined;
+  const hasVerseFilters = Boolean(validTestament || validBook || validChapter || validVerse);
+  // Sin pestaña explícita: si es una referencia bíblica o hay filtros de
+  // libro/capítulo/versículo se abre el texto; si es una palabra o frase se
+  // buscan personajes y versículos a la vez.
+  const tipo: "personajes" | "versiculos" | "todo" =
+    rawTipo === "versiculos"
+      ? "versiculos"
+      : rawTipo === "personajes"
+        ? "personajes"
+        : q
+          ? referenceQuery
+            ? "versiculos"
+            : "todo"
+          : hasVerseFilters
+            ? "versiculos"
+            : "todo";
+  const historyTipo: "personajes" | "versiculos" =
+    tipo === "versiculos" ? "versiculos" : "personajes";
   let versePage = Math.max(1, Number.parseInt(pick(sp.pagina) || "1", 10) || 1);
+  const verseFilters: VerseSearchOptions = {
+    testament:
+      tipo === "versiculos" && (validTestament === "AT" || validTestament === "NT")
+        ? validTestament
+        : undefined,
+    bookId: tipo === "versiculos" ? validBook || undefined : undefined,
+    chapter: tipo === "versiculos" ? validChapter : undefined,
+    verse: tipo === "versiculos" ? validVerse : undefined,
+  };
 
   const [results, initialVerseSearch, popularTags] = await Promise.all([
     (tipo === "personajes" || tipo === "todo") && q
@@ -85,12 +113,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           limit: tipo === "todo" ? 12 : 80,
         })
       : Promise.resolve([]),
-    (tipo === "versiculos" || tipo === "todo") && q
+    (tipo === "versiculos" && (q || hasVerseFilters)) || (tipo === "todo" && q)
       ? searchVerses(q, {
           limit: tipo === "todo" ? 6 : VERSE_PAGE_SIZE,
           offset: tipo === "todo" ? 0 : (versePage - 1) * VERSE_PAGE_SIZE,
-          testament: tipo === "versiculos" && validTestament ? validTestament : undefined,
-          bookId: tipo === "versiculos" ? validBook || undefined : undefined,
+          ...verseFilters,
         })
       : Promise.resolve(null),
     getPopularTags(16),
@@ -107,24 +134,53 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
     verseSearch = await searchVerses(q, {
       limit: VERSE_PAGE_SIZE,
       offset: (versePage - 1) * VERSE_PAGE_SIZE,
-      testament: validTestament || undefined,
-      bookId: validBook || undefined,
+      ...verseFilters,
     });
   }
 
   const verseResults = verseSearch?.results ?? [];
   const verseTotal = verseSearch?.total ?? 0;
   const verseTotalPages = Math.max(1, Math.ceil(verseTotal / VERSE_PAGE_SIZE));
-  const verseHasFilters = Boolean(validTestament || validBook);
+  const verseHasFilters = hasVerseFilters;
   const activeBook = books.find((book) => book.id === validBook);
+  const activeVerseFilters = [
+    validTestament === "AT"
+      ? "Antiguo Testamento"
+      : validTestament === "NT"
+        ? "Nuevo Testamento"
+        : "",
+    activeBook?.name ?? "",
+    validChapter ? `capítulo ${validChapter}` : "",
+    validVerse ? `versículo ${validVerse}` : "",
+  ].filter(Boolean);
+  const highlightQuery = verseSearch?.tokens?.length
+    ? verseSearch.tokens.join(" ")
+    : q;
+  const verseMatchLabel =
+    verseSearch?.mode === "referencia"
+      ? "Referencia reconocida"
+      : verseSearch?.mode === "filtro"
+        ? "Filtro por libro, capítulo y versículo"
+        : "Búsqueda por texto en RV-SDV";
+  const exactPhraseHint =
+    verseSearch?.mode === "texto" &&
+    verseSearch.matchKind === "exacta" &&
+    (verseSearch.tokens?.length ?? 0) > 1;
+  const wordsFallbackHint =
+    verseSearch?.mode === "texto" && verseSearch.matchKind === "palabras";
   const verseHref = (page: number) => {
-    const params = new URLSearchParams({ tipo: "versiculos", q });
+    const params = new URLSearchParams({ tipo: "versiculos" });
+    if (q) params.set("q", q);
     if (validTestament) params.set("testamento", validTestament);
     if (validBook) params.set("libro", validBook);
+    if (validChapter) params.set("capitulo", String(validChapter));
+    if (validVerse) params.set("versiculo", String(validVerse));
     if (page > 1) params.set("pagina", String(page));
     return `/buscar?${params.toString()}`;
   };
-  const verseFilterResetHref = `/buscar?tipo=versiculos&q=${encodeURIComponent(q)}`;
+  const verseFilterResetHref = q
+    ? `/buscar?tipo=versiculos&q=${encodeURIComponent(q)}`
+    : "/buscar?tipo=versiculos";
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
       active ? "bg-accent text-white shadow-sm" : "text-muted hover:bg-surface-2 hover:text-fg"
@@ -228,6 +284,28 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                       ))}
                   </optgroup>
                 </select>
+                <input
+                  type="number"
+                  name="capitulo"
+                  inputMode="numeric"
+                  min={1}
+                  max={150}
+                  defaultValue={validChapter ?? ""}
+                  placeholder="Capítulo"
+                  aria-label="Filtrar por capítulo"
+                  className="h-10 w-24 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none placeholder:text-muted/60 focus:border-accent/50"
+                />
+                <input
+                  type="number"
+                  name="versiculo"
+                  inputMode="numeric"
+                  min={1}
+                  max={176}
+                  defaultValue={validVerse ?? ""}
+                  placeholder="Versículo"
+                  aria-label="Filtrar por versículo"
+                  className="h-10 w-24 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none placeholder:text-muted/60 focus:border-accent/50"
+                />
                 <button
                   type="submit"
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white transition hover:brightness-110"
@@ -246,22 +324,22 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                 )}
               </div>
             </div>
-            {verseHasFilters && q && (
+            {verseHasFilters && (
               <p className="px-1 text-[11px] text-muted">
                 Filtros activos:{" "}
-                {validTestament && (
-                  <span className="font-semibold text-fg">
-                    {validTestament === "AT" ? "Antiguo Testamento" : "Nuevo Testamento"}
-                  </span>
-                )}
-                {validTestament && validBook ? " · " : ""}
-                {activeBook && <span className="font-semibold text-fg">{activeBook.name}</span>}
+                <span className="font-semibold text-fg">{activeVerseFilters.join(" · ")}</span>
                 {" · "}
                 <a href={verseFilterResetHref} className="font-semibold text-accent hover:underline">
                   quitar filtros
                 </a>
               </p>
             )}
+            <p className="px-1 text-[11px] text-muted">
+              Acota por <strong className="text-fg">libro</strong>,{" "}
+              <strong className="text-fg">capítulo</strong> y{" "}
+              <strong className="text-fg">versículo</strong>, o deja los campos numéricos vacíos
+              para buscar en todo el texto.
+            </p>
           </form>
         ) : tipo === "todo" ? (
           <div className="max-w-2xl">
@@ -296,7 +374,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
 
       <section className="container-page py-8">
         {tipo === "versiculos" ? (
-          !q ? (
+          !q && !verseHasFilters ? (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="card p-6">
                 <h2 className="font-display text-xl font-semibold">Buscar por referencia</h2>
@@ -321,11 +399,20 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
               <div className="card p-6">
                 <h2 className="font-display text-xl font-semibold">Buscar por palabra o frase</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Encuentra dónde aparece un término en toda la Biblia, sin distinguir mayúsculas
-                  ni acentos. Ideal para estudiar temas, nombres o expresiones.
+                  Encuentra dónde aparece una palabra o una frase recordada en toda la Biblia,
+                  sin distinguir mayúsculas ni acentos. Primero se busca la frase exacta; si no
+                  existe, se muestran los versículos que contienen todas las palabras.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {["misericordia", "pastor", "pacto", "resurrección", "genealogía", "sacerdote"].map(
+                  {[
+                    "porque de tal manera",
+                    "misericordia",
+                    "pastor",
+                    "pacto",
+                    "resurrección",
+                    "genealogía",
+                    "sacerdote",
+                  ].map(
                     (example) => (
                       <Link
                         key={example}
@@ -347,13 +434,15 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           ) : verseResults.length === 0 ? (
             <EmptyState
               title={
-                verseHasFilters
-                  ? `Sin versículos para «${q}» con estos filtros`
-                  : `Sin versículos para «${q}»`
+                q
+                  ? verseHasFilters
+                    ? `Sin versículos para «${q}» con estos filtros`
+                    : `Sin versículos para «${q}»`
+                  : "Sin versículos para estos filtros"
               }
               description={
                 verseHasFilters
-                  ? "Prueba a quitar el filtro de testamento o de libro, o revisa la referencia y la ortografía."
+                  ? "Prueba a quitar o ampliar los filtros de testamento, libro, capítulo o versículo, o revisa la referencia y la ortografía."
                   : "Comprueba la referencia (por ejemplo, «Juan 3:16») o prueba con una palabra más corta. La búsqueda de texto libre requiere al menos 2 caracteres."
               }
               action={
@@ -387,18 +476,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                 <p className="text-sm text-muted">
                   <strong className="text-fg">{verseTotal}</strong>{" "}
                   {verseTotal === 1 ? "versículo" : "versículos"}
-                  {verseSearch?.mode === "referencia" && verseSearch.reference
+                  {verseSearch?.reference && verseSearch.mode !== "texto"
                     ? ` en ${verseSearch.reference}`
                     : ""}
                   {verseTotal > verseResults.length
                     ? ` · mostrando ${verseSearch?.offset != null ? verseSearch.offset + 1 : 1}–${(verseSearch?.offset ?? 0) + verseResults.length}`
                     : ""}{" "}
                   ·{" "}
-                  <span className="text-xs">
-                    {verseSearch?.mode === "referencia"
-                      ? "Referencia reconocida"
-                      : "Búsqueda por texto en RV-SDV"}
-                  </span>
+                  <span className="text-xs">{verseMatchLabel}</span>
                 </p>
                 <span className="text-[11px] text-muted">
                   ¿Buscabas personajes con «{q}»?{" "}
@@ -410,6 +495,26 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                   </Link>
                 </span>
               </div>
+              {exactPhraseHint && (
+                <p className="mb-3 flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
+                  <Search className="mt-0.5 size-3.5 shrink-0 text-accent" />
+                  <span>
+                    <strong className="text-fg">Frase exacta:</strong> «
+                    {verseSearch?.tokens?.join(" ")}» aparece tal cual en{" "}
+                    {verseTotal === 1 ? "este versículo" : "estos versículos"}.
+                  </span>
+                </p>
+              )}
+              {wordsFallbackHint && (
+                <p className="mb-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-muted">
+                  <SearchX className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    No se encontró la frase exacta «{q}». Se muestran los versículos que
+                    contienen <strong className="text-fg">todas las palabras</strong> (
+                    {verseSearch?.tokens?.join(", ")}), aunque no estén juntas ni en ese orden.
+                  </span>
+                </p>
+              )}
               <ol className="space-y-3">
                 {verseResults.map((verse) => (
                   <li
@@ -442,7 +547,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                     </div>
                     <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
                       {verseSearch?.mode === "texto" ? (
-                        <HighlightedText text={verse.text} query={q} />
+                        <HighlightedText text={verse.text} query={highlightQuery} />
                       ) : (
                         verse.text
                       )}
@@ -653,7 +758,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                       {verseTotal === 1 ? "versículo" : "versículos"}
                       {verseSearch?.mode === "referencia" && verseSearch.reference
                         ? ` en ${verseSearch.reference}`
-                        : " con «" + q + "»"}
+                        : verseSearch?.mode === "texto" && verseSearch.matchKind === "palabras"
+                          ? ` con todas las palabras de «${q}» (sin frase exacta)`
+                          : " con «" + q + "»"}
                       {verseTotal > verseResults.length
                         ? ` · mostrando ${verseResults.length}`
                         : ""}
@@ -706,7 +813,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                         </div>
                         <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
                           {verseSearch?.mode === "texto" ? (
-                            <HighlightedText text={verse.text} query={q} />
+                            <HighlightedText text={verse.text} query={highlightQuery} />
                           ) : (
                             verse.text
                           )}

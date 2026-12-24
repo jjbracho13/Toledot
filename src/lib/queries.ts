@@ -4,6 +4,11 @@ import { and, asc, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { db, citations, events, marriages, people, verses, type BibleVerse, type Person } from "@/db";
 import { escapeLike, normalizeText } from "@/lib/utils";
 import { parseBibleReference } from "@/lib/bible-reference";
+import {
+  stripQuoteWrappers,
+  verseSearchPhrase,
+  verseSearchTokens,
+} from "@/lib/search-query";
 
 export type Graph = {
   rows: Person[];
@@ -559,15 +564,23 @@ export type VerseSearchResult = {
   text: string;
 };
 
+export type VerseSearchMode = "referencia" | "texto" | "filtro";
+export type VerseMatchKind = "referencia" | "exacta" | "palabras" | "filtro";
+
 export type VerseSearchOptions = {
   limit?: number;
   offset?: number;
   testament?: "AT" | "NT";
   bookId?: string;
+  chapter?: number;
+  verse?: number;
 };
 
 export type VerseSearchResponse = {
-  mode: "referencia" | "texto";
+  mode: VerseSearchMode;
+  matchKind: VerseMatchKind;
+  /** Palabras normalizadas de la consulta, listas para resaltar. */
+  tokens: string[];
   reference?: string;
   results: VerseSearchResult[];
   total: number;
@@ -577,6 +590,12 @@ export type VerseSearchResponse = {
 
 const MAX_VERSE_PAGE_SIZE = 100;
 
+function positiveInteger(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1
+    ? value
+    : undefined;
+}
+
 export async function searchVerses(
   query: string,
   options: number | VerseSearchOptions = {},
@@ -584,68 +603,51 @@ export async function searchVerses(
   const opts: VerseSearchOptions = typeof options === "number" ? { limit: options } : options;
   const limit = Math.min(MAX_VERSE_PAGE_SIZE, Math.max(1, opts.limit ?? 40));
   const offset = Math.max(0, opts.offset ?? 0);
-  const trimmed = query
-    .trim()
-    .replace(/^[«"“']+|[»"”']+$/g, "")
-    .trim();
-  if (trimmed.length < 2) {
-    return { mode: "texto", results: [], total: 0, limit, offset };
-  }
+  const cleanQuery = stripQuoteWrappers(query);
+  const tokens = verseSearchTokens(cleanQuery);
+  const phrase = verseSearchPhrase(tokens);
+  const chapter = positiveInteger(opts.chapter);
+  const verse = positiveInteger(opts.verse);
+  const hasFilters = Boolean(opts.testament || opts.bookId || chapter || verse);
+  const hasQuery = cleanQuery.length >= 2 && tokens.length > 0;
+  const empty = (): VerseSearchResponse => ({
+    mode: "texto",
+    matchKind: "exacta",
+    tokens,
+    results: [],
+    total: 0,
+    limit,
+    offset,
+  });
+
+  if (!hasQuery && !hasFilters) return empty();
 
   const { getBibleBooks } = await import("@/data/bible");
   const books = getBibleBooks();
 
-  // 1) ¿Es una referencia del tipo «Juan 3:16», «Apocalipsis 1.7» o «1 Samuel 17»?
-  const parsed = parseBibleReference(trimmed, books);
-  if (parsed) {
-    const { book, chapter } = parsed;
-    const chapterText = book.chapters[chapter - 1];
-    if (chapterText) {
-      const start = parsed.verseStart ?? 1;
-      const end = parsed.verseEnd
-        ? Math.min(chapterText.length, parsed.verseEnd)
-        : parsed.verseStart != null
-          ? Math.min(chapterText.length, parsed.verseStart + 8)
-          : chapterText.length;
-      const all: VerseSearchResult[] = [];
-      for (let verse = start; verse <= end; verse++) {
-        const text = chapterText[verse - 1];
-        if (text == null) continue;
-        all.push({
-          book: book.name,
-          bookId: book.id,
-          testament: book.testament,
-          chapter,
-          verse,
-          text,
-        });
-      }
-      const filtered = all.filter(
-        (row) =>
-          (!opts.testament || row.testament === opts.testament) &&
-          (!opts.bookId || row.bookId === opts.bookId),
-      );
-      const reference = parsed.verseStart != null
-        ? `${book.name} ${chapter}:${start}${
-            end > start ? `-${end}` : ""
-          }`
-        : `${book.name} ${chapter}`;
-      return {
-        mode: "referencia",
-        reference,
-        results: filtered.slice(offset, offset + limit),
-        total: filtered.length,
-        limit,
-        offset,
-      };
-    }
-  }
-
-  // 2) Búsqueda de texto libre, sin distinguir mayúsculas ni acentos.
-  const normalizedQuery = normalizeText(trimmed).replace(/\s+/g, " ").trim();
   const baseFilters = [];
   if (opts.testament) baseFilters.push(eq(verses.testament, opts.testament));
   if (opts.bookId) baseFilters.push(eq(verses.bookId, opts.bookId));
+  if (chapter) baseFilters.push(eq(verses.chapter, chapter));
+  if (verse) baseFilters.push(eq(verses.verse, verse));
+
+  function toResult(row: {
+    book: string;
+    bookId: string;
+    testament: string;
+    chapter: number;
+    verse: number;
+    text: string;
+  }): VerseSearchResult {
+    return {
+      book: row.book,
+      bookId: row.bookId,
+      testament: row.testament,
+      chapter: row.chapter,
+      verse: row.verse,
+      text: row.text,
+    };
+  }
 
   async function runTextQuery(where: ReturnType<typeof and>) {
     const [countRow, rows] = await Promise.all([
@@ -666,40 +668,110 @@ export async function searchVerses(
           .offset(offset);
       })(),
     ]);
-    return { countRow, rows };
+    return { rows, total: Number(countRow[0]?.count ?? 0) };
   }
 
-  // Primero se busca la frase exacta (con palabras contiguas).
-  const phraseLike = `%${escapeLike(normalizedQuery)}%`;
+  // 1) ¿Es una referencia del tipo «Juan 3:16», «Apocalipsis 1.7» o «1 Samuel 17»?
+  if (hasQuery) {
+    const parsed = parseBibleReference(cleanQuery, books);
+    if (parsed) {
+      const { book } = parsed;
+      // Un capítulo fuera del libro solicitado no debe desbordar al siguiente.
+      const chapterNumber = Math.min(parsed.chapter, book.chapters.length);
+      const chapterText = book.chapters[parsed.chapter - 1];
+      if (chapterText) {
+        const start = parsed.verseStart ?? 1;
+        const end = parsed.verseEnd
+          ? Math.min(chapterText.length, parsed.verseEnd)
+          : parsed.verseStart != null
+            ? Math.min(chapterText.length, parsed.verseStart + 8)
+            : chapterText.length;
+        const all: VerseSearchResult[] = [];
+        for (let verseNumber = start; verseNumber <= end; verseNumber++) {
+          const text = chapterText[verseNumber - 1];
+          if (text == null) continue;
+          all.push({
+            book: book.name,
+            bookId: book.id,
+            testament: book.testament,
+            chapter: parsed.chapter,
+            verse: verseNumber,
+            text,
+          });
+        }
+        const filtered = all.filter(
+          (row) =>
+            (!opts.testament || row.testament === opts.testament) &&
+            (!opts.bookId || row.bookId === opts.bookId) &&
+            (!chapter || row.chapter === chapter) &&
+            (!verse || row.verse === verse),
+        );
+        const reference =
+          parsed.verseStart != null
+            ? `${book.name} ${parsed.chapter}:${start}${end > start ? `-${end}` : ""}`
+            : `${book.name} ${chapterNumber}`;
+        return {
+          mode: "referencia",
+          matchKind: "referencia",
+          tokens: [],
+          reference,
+          results: filtered.slice(offset, offset + limit),
+          total: filtered.length,
+          limit,
+          offset,
+        };
+      }
+    }
+  }
+
+  // 2) Sin texto de búsqueda: listar los versículos que cumplen los filtros.
+  if (!hasQuery) {
+    const outcome = await runTextQuery(and(...baseFilters));
+    const filteredBook = opts.bookId
+      ? books.find((candidate) => candidate.id === opts.bookId)
+      : undefined;
+    const reference = filteredBook
+      ? `${filteredBook.name}${chapter ? ` ${chapter}${verse ? `:${verse}` : ""}` : ""}`
+      : chapter
+        ? `Capítulo ${chapter}${verse ? `, versículo ${verse}` : ""}`
+        : undefined;
+    return {
+      mode: "filtro",
+      matchKind: "filtro",
+      tokens: [],
+      reference,
+      results: outcome.rows.map(toResult),
+      total: outcome.total,
+      limit,
+      offset,
+    };
+  }
+
+  // 3) Búsqueda de texto libre, sin distinguir mayúsculas ni acentos.
+  // Primero se busca la frase exacta (palabras contiguas).
+  const phraseLike = `%${escapeLike(phrase)}%`;
   let outcome = await runTextQuery(
     and(sql`unaccent(lower(${verses.text})) LIKE ${phraseLike}`, ...baseFilters),
   );
-  let total = Number(outcome.countRow[0]?.count ?? outcome.rows.length);
+  let matchKind: VerseMatchKind = "exacta";
 
   // Si la frase completa no aparece, se prueban todas las palabras por separado.
-  const tokens = normalizedQuery.split(" ").filter(Boolean);
-  if (total === 0 && tokens.length > 1) {
-    const tokenConditions = tokens.map((token) => {
+  const fallbackTokens = tokens.filter((token) => token.length >= 2);
+  if (outcome.total === 0 && tokens.length > 1 && fallbackTokens.length > 1) {
+    const tokenConditions = fallbackTokens.map((token) => {
       const tokenLike = `%${escapeLike(token)}%`;
       return sql`unaccent(lower(${verses.text})) LIKE ${tokenLike}`;
     });
     outcome = await runTextQuery(and(...tokenConditions, ...baseFilters));
-    total = Number(outcome.countRow[0]?.count ?? outcome.rows.length);
+    matchKind = "palabras";
   }
 
-  const { rows } = outcome;
-  const results = rows.map((row) => ({
-    book: row.book,
-    bookId: row.bookId,
-    testament: row.testament,
-    chapter: row.chapter,
-    verse: row.verse,
-    text: row.text,
-  }));
   return {
     mode: "texto",
-    results,
-    total,
+    matchKind,
+    tokens,
+    results: outcome.rows.map(toResult),
+    total: outcome.total,
     limit,
     offset,
   };

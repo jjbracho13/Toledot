@@ -47,7 +47,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **`/buscar` con modo «Todo» y pestañas especializadas**:
   - **Todo** (por defecto): si escribes una referencia como `Apocalipsis 1:7` abre directamente el texto bíblico; si escribes una palabra o frase como `nubes`, muestra personajes y todas las coincidencias en el texto bíblico (con enlace a la lista completa).
   - **Personajes**: búsqueda tolerante a acentos y erratas (`pg_trgm` + normalización), filtros por testamento, género, edad y etiqueta, y ordenación por relevancia, nombre, nacimiento o longevidad.
-  - **Texto bíblico**: reconoce referencias como `Juan 3:16`, `Apocalipsis 1.7`, `1 Samuel 17:4-7` o abreviaturas como `Ap 1:7` y `Sal 23`; busca palabras o frases sin distinguir mayúsculas ni acentos en los 31 092 versículos; filtros por testamento y libro, resaltado de coincidencias, paginación de 25 resultados y enlace interno «Leer en contexto» al lector bíblico.
+  - **Texto bíblico**: reconoce referencias como `Juan 3:16`, `Apocalipsis 1.7`, `1 Samuel 17:4-7` o abreviaturas como `Ap 1:7` y `Sal 23`; busca palabras o frases sin distinguir mayúsculas ni acentos en los 31 092 versículos. Primero busca la frase exacta (por ejemplo, `porque de tal manera` encuentra Juan 3:16) y, si no existe tal cual, muestra los versículos que contienen todas las palabras. Filtros por testamento, libro, capítulo y versículo (también sin texto, para abrir un versículo o capítulo por filtros), resaltado de coincidencias, paginación de 25 resultados y enlace interno «Leer en contexto» al lector bíblico.
 - **Etiquetas populares** y filtro por etiqueta en el directorio (`/personajes?tag=rey`).
 - **Historial local de búsquedas** (últimas 8, guardado en el dispositivo, con opción de borrarlo).
 - **Enlaces cruzados** entre resultados de personajes y de texto bíblico.
@@ -246,7 +246,7 @@ npm run test:e2e        # requiere la app en http://localhost:3000
 | Ruta | Descripción |
 | --- | --- |
 | `/` | Portada con buscador, personaje destacado, linajes y accesos |
-| `/buscar` | Búsqueda unificada (todo), personajes (con ordenación) o texto bíblico (referencias, filtros, resaltado y paginación), etiquetas e historial |
+| `/buscar` | Búsqueda unificada (todo), personajes (con ordenación) o texto bíblico (referencias, frase exacta o todas las palabras, filtros por testamento/libro/capítulo/versículo, resaltado y paginación), etiquetas e historial |
 | `/personajes` | Directorio paginado con filtros por letra, testamento, género, edad y etiqueta |
 | `/persona/[slug]` | Ficha completa con árbol interactivo, coetáneos, notas y colecciones |
 | `/linajes`, `/linaje/[slug]` | Índice y cadena genealógica de un linaje |
@@ -362,7 +362,9 @@ Todas las relaciones por usuario usan borrado en cascada.
 - **Edades deducidas**: se marcan explícitamente con `ageEstimated` y el prefijo «≈».
 - **Mateo 1 frente a Lucas 3**: se presentan como linajes separados y curados. No se fuerzan parentescos duplicados para armonizar ambas genealogías; la página de Lucas explica las diferencias (Cainán, Natán, Admin/Arni…).
 - **Nombres y referencias en español**: por ejemplo, «Matusalén» y «Génesis 5:25-27».
-- **Texto bíblico**: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), CC BY 4.0. La Biblia completa está integrada en `/biblia` y todas las citas enlazan al lector interno con el pasaje resaltado; no se enlaza a sitios externos con publicidad ni se incrusta la RVR1960 (protegida por derechos de autor).
+- **Texto bíblico**: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), CC BY 4.0. La Biblia completa está integrada en `/biblia` y todas las citas enlazan al lector interno con el pasaje resaltado; no se enlaza a sitios externos con publicidad.
+
+  > **Sobre la Reina-Valera 1960 (RVR1960):** es una traducción protegida por derechos de autor (Sociedades Bíblicas Unidas / Sociedad Bíblica de España). Toledot no puede incrustar su texto sin una licencia o permiso expreso, por lo que no se copia ni se sustituye de forma encubierta. Por eso Juan 3:16 se muestra según la RV-SDV («…pero tenga vida eterna») y no según la RVR1960 («…mas tenga vida eterna»). Si dispones de una licencia o de un archivo RVR1960 autorizado, se puede integrar como fuente embebida adaptando la versión, el conteo de validación y la siembra (el cargador ya acepta `TOLEDOT_BIBLE_PATH` con el mismo formato de 66 libros y 1 189 capítulos); también se puede optar por otra edición Reina-Valera de dominio público. `src/data/bible/rv-sdv.json.gz` es la única fuente incluida en el repositorio.
 
 ---
 

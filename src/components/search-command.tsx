@@ -81,6 +81,10 @@ export function SearchCommand() {
   const [verses, setVerses] = useState<VerseSuggestion[]>([]);
   const [verseTotal, setVerseTotal] = useState(0);
   const [verseMode, setVerseMode] = useState<"referencia" | "texto">("texto");
+  const [verseMatchKind, setVerseMatchKind] = useState<"referencia" | "exacta" | "palabras">(
+    "exacta",
+  );
+  const [verseTokens, setVerseTokens] = useState<string[]>([]);
   const [verseReference, setVerseReference] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(0);
@@ -146,6 +150,8 @@ export function SearchCommand() {
       setVerses([]);
       setVerseTotal(0);
       setVerseReference(null);
+      setVerseTokens([]);
+      setVerseMatchKind("exacta");
       setLoading(false);
       setActive(0);
       return;
@@ -164,6 +170,7 @@ export function SearchCommand() {
           setVerses([]);
           setVerseTotal(0);
           setVerseReference(null);
+          setVerseTokens([]);
           setErrorText(
             "Demasiadas búsquedas seguidas. Espera unos segundos e inténtalo de nuevo.",
           );
@@ -175,6 +182,8 @@ export function SearchCommand() {
           verses?: VerseSuggestion[];
           verseTotal?: number;
           verseMode?: "referencia" | "texto";
+          verseMatchKind?: "referencia" | "exacta" | "palabras";
+          verseTokens?: string[];
           verseReference?: string | null;
         };
         if (controller.signal.aborted) return;
@@ -182,6 +191,8 @@ export function SearchCommand() {
         setVerses(data.verses ?? []);
         setVerseTotal(data.verseTotal ?? data.verses?.length ?? 0);
         setVerseMode(data.verseMode ?? "texto");
+        setVerseMatchKind(data.verseMatchKind ?? "exacta");
+        setVerseTokens(data.verseTokens ?? []);
         setVerseReference(data.verseReference ?? null);
         setOfflineMode(false);
         setErrorText("");
@@ -196,12 +207,15 @@ export function SearchCommand() {
           setVerses([]);
           setVerseTotal(0);
           setVerseReference(null);
+          setVerseTokens([]);
+          setVerseMatchKind("exacta");
           setOfflineMode(true);
           setActive(0);
         } catch {
           setPeople([]);
           setVerses([]);
           setVerseTotal(0);
+          setVerseTokens([]);
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -225,6 +239,8 @@ export function SearchCommand() {
     setVerses([]);
     setVerseTotal(0);
     setVerseReference(null);
+    setVerseTokens([]);
+    setVerseMatchKind("exacta");
     setActive(0);
   }
 
@@ -281,6 +297,17 @@ export function SearchCommand() {
   const term = query.trim();
   const hasResults = flat.length > 0;
   const activeItem = flat[active];
+  const verseHighlightQuery = verseTokens.length > 0 ? verseTokens.join(" ") : term;
+  const verseMatchHint =
+    verses.length === 0
+      ? ""
+      : verseMode === "referencia" && verseReference
+        ? ` · ${verseReference}`
+        : verseMatchKind === "palabras"
+          ? " · todas las palabras"
+          : verseTokens.length > 1
+            ? " · frase exacta"
+            : "";
 
   return (
     <>
@@ -369,7 +396,15 @@ export function SearchCommand() {
                     Escribe al menos dos letras para buscar personajes, referencias o palabras en
                     el texto bíblico.
                     <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                      {["Matusalén", "Rut", "David", "Apocalipsis 1:7", "nubes", "misericordia"].map(
+                      {[
+                        "Matusalén",
+                        "Rut",
+                        "David",
+                        "Apocalipsis 1:7",
+                        "porque de tal manera",
+                        "nubes",
+                        "misericordia",
+                      ].map(
                         (example) => (
                           <button
                             key={example}
@@ -462,9 +497,7 @@ export function SearchCommand() {
                         <p className="flex items-center justify-between gap-2 px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
                           <span>
                             Texto bíblico
-                            {verseMode === "referencia" && verseReference
-                              ? ` · ${verseReference}`
-                              : ""}
+                            {verseMatchHint}
                           </span>
                           <span className="normal-case tracking-normal">
                             {verseTotal} {verseTotal === 1 ? "versículo" : "versículos"}
@@ -496,7 +529,7 @@ export function SearchCommand() {
                                 </span>
                                 <span className="mt-0.5 line-clamp-2 block font-display text-sm leading-snug text-fg/90">
                                   {verseMode === "texto" ? (
-                                    <HighlightedText text={verse.text} query={term} />
+                                    <HighlightedText text={verse.text} query={verseHighlightQuery} />
                                   ) : (
                                     verse.text
                                   )}
