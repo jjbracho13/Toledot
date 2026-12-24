@@ -39,6 +39,28 @@ test.describe("Funciones bíblicas y de estudio", () => {
     await page.goto("/genealogias");
     await expect(page.locator("h1")).toContainText("Genealogías");
     await expect(page.locator("main")).toContainText("Adán");
+    await expect(page.locator("main")).toContainText("2 genealogías seleccionadas");
+
+    // Pulsar una genealogía la añade de inmediato a la comparación.
+    const postdiluvianos = page.getByRole("button", { name: "Patriarcas postdiluvianos" });
+    await expect(postdiluvianos).toHaveAttribute("aria-pressed", "false");
+    await postdiluvianos.click();
+    await expect(postdiluvianos).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/l=.*sem-a-abraham/);
+    await expect(page.getByRole("heading", { name: "De Sem a Abraham", level: 2 })).toBeVisible();
+    await expect(page.locator("main")).toContainText("3 genealogías seleccionadas");
+
+    // Volver a pulsarla la quita.
+    await postdiluvianos.click();
+    await expect(postdiluvianos).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("heading", { name: "De Sem a Abraham", level: 2 })).toHaveCount(0);
+    await expect(page.locator("main")).toContainText("2 genealogías seleccionadas");
+
+    // El botón «Comparar genealogías» mantiene la selección actual.
+    await page.getByRole("button", { name: "Comparar genealogías" }).click();
+    await expect(page).toHaveURL(/l=adan-a-noe/);
+    await expect(page.locator("main")).toContainText("2 genealogías seleccionadas");
+
     await page.goto("/genealogias?l=adan-a-noe,david-a-jesus,lucas-3");
     await expect(page.locator("main")).toContainText("Lucas");
   });

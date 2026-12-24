@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { Lineage } from "@/data/lineages";
 
 export function LineagePicker({
@@ -13,25 +13,43 @@ export function LineagePicker({
 }) {
   const router = useRouter();
   const [chosen, setChosen] = useState<string[]>(selected);
+  const [pending, startTransition] = useTransition();
 
-  function toggle(id: string) {
-    setChosen((current) => {
-      if (current.includes(id)) {
-        return current.length > 1 ? current.filter((item) => item !== id) : current;
-      }
-      if (current.length >= 4) return [...current.slice(1), id];
-      return [...current, id];
+  // Mantiene la selección local sincronizada cuando la URL cambia (atrás/adelante).
+  useEffect(() => {
+    setChosen(selected);
+  }, [selected]);
+
+  function navigate(next: string[]) {
+    setChosen(next);
+    const query = next.length > 0 ? `?l=${encodeURIComponent(next.join(","))}` : "";
+    startTransition(() => {
+      router.push(`/genealogias${query}`, { scroll: false });
     });
   }
 
+  function toggle(id: string) {
+    const next = chosen.includes(id)
+      ? chosen.length > 1
+        ? chosen.filter((item) => item !== id)
+        : chosen
+      : chosen.length >= 4
+        ? [...chosen.slice(1), id]
+        : [...chosen, id];
+    navigate(next);
+  }
+
   function apply() {
-    router.push(`/genealogias?l=${chosen.join(",")}`);
+    navigate(chosen);
   }
 
   return (
     <div className="card p-5">
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
         Elige de 1 a 4 genealogías
+      </p>
+      <p className="mt-1 text-xs text-muted">
+        Pulsa una genealogía para añadirla o quitarla: la comparación se actualiza al instante.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {lineages.map((lineage) => {
@@ -57,9 +75,10 @@ export function LineagePicker({
       <button
         type="button"
         onClick={apply}
-        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
+        disabled={pending}
+        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-70"
       >
-        Comparar genealogías
+        {pending ? "Actualizando…" : "Comparar genealogías"}
       </button>
     </div>
   );
