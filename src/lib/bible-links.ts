@@ -29,6 +29,21 @@ export function bibleChapterHref(
   return `${base}?v=${range}#v${verseStart}`;
 }
 
+/**
+ * Enlace que abre un capítulo mostrando solo un versículo (o rango) concreto.
+ * Se usa en el selector de versículos del lector para filtrar la lectura.
+ */
+export function bibleVerseFilterHref(
+  book: { slug: string },
+  chapter: number,
+  verseStart: number,
+  verseEnd?: number,
+): string {
+  const end = verseEnd != null && verseEnd > verseStart ? verseEnd : undefined;
+  const range = end ? `${verseStart}-${end}` : `${verseStart}`;
+  return `/biblia/${book.slug}/${chapter}?v=${range}&filtrar=1#v${verseStart}`;
+}
+
 /** Enlace interno a la Biblia para una cita de personaje, lugar, evento o plan. */
 export function bibleHref(
   bookName: string,

@@ -4,6 +4,7 @@ import {
   bibleChapterHref,
   bibleHref,
   bibleHrefForReference,
+  bibleVerseFilterHref,
   findBibleBookBySlug,
   parseVerseHighlight,
 } from "./bible-links";
@@ -14,6 +15,12 @@ describe("enlaces internos de la Biblia", () => {
     expect(bibleHref("Génesis", 2, 7, 9)).toBe("/biblia/genesis/2?v=7-9#v7");
     expect(bibleHref("1 Samuel", 17, 4, 4)).toBe("/biblia/1-samuel/17?v=4#v4");
     expect(bibleHref("Génesis", 1)).toBe("/biblia/genesis/1");
+    expect(bibleVerseFilterHref({ slug: "juan" }, 3, 16)).toBe(
+      "/biblia/juan/3?v=16&filtrar=1#v16",
+    );
+    expect(bibleVerseFilterHref({ slug: "genesis" }, 2, 7, 10)).toBe(
+      "/biblia/genesis/2?v=7-10&filtrar=1#v7",
+    );
   });
 
   it("resuelve referencias bíblicas escritas en español", () => {

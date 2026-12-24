@@ -33,6 +33,34 @@ test.describe("Biblia integrada", () => {
     ).toContainText("Fin de la Biblia");
   });
 
+  test("selector de versículos filtra la lectura a un versículo concreto", async ({ page }) => {
+    await page.goto("/biblia/juan/3");
+    await expect(page.locator("main h1")).toContainText("Juan 3");
+    const selector = page.getByRole("navigation", { name: "Versículos de Juan 3" });
+    await expect(selector).toBeVisible();
+    await expect(selector.getByRole("link")).toHaveCount(36);
+    await expect(
+      page.getByRole("link", { name: "Buscar en este capítulo" }),
+    ).toHaveAttribute("href", "/buscar?tipo=versiculos&libro=JHN&capitulo=3");
+
+    await page.getByRole("link", { name: "Versículo 16 de Juan 3" }).click();
+    await expect(page).toHaveURL(/\/biblia\/juan\/3\?v=16&filtrar=1#v16$/);
+    await expect(page.locator("article [data-verse]")).toHaveCount(1);
+    await expect(page.locator("#v16")).toContainText(/Porque de tal manera amó Dios/i);
+    await expect(page.locator("#v16")).toHaveAttribute("data-highlighted", "true");
+    await expect(page.locator("main")).toContainText("Filtro activo:");
+    await expect(page.locator("main")).toContainText("mostrando solo el versículo 16");
+
+    await page.getByRole("link", { name: "Versículo 17 →" }).click();
+    await expect(page).toHaveURL(/v=17&filtrar=1#v17$/);
+    await expect(page.locator("article [data-verse]")).toHaveCount(1);
+    await expect(page.locator("#v17")).toContainText(/Porque no envió Dios a su Hijo/i);
+
+    await page.getByRole("link", { name: "Ver capítulo completo" }).first().click();
+    await expect(page).toHaveURL(/\/biblia\/juan\/3$/);
+    await expect(page.locator("article [data-verse]")).toHaveCount(36);
+  });
+
   test("citas y búsqueda enlazan a la Biblia interna sin salir de Toledot", async ({ page }) => {
     await page.goto("/buscar?q=" + encodeURIComponent("Apocalipsis 1:7"));
     const contextLink = page.getByRole("link", { name: "Leer en contexto" }).first();

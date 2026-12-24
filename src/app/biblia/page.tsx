@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, BookOpenText } from "lucide-react";
+import { ArrowRight, BookOpen, BookOpenText, Search } from "lucide-react";
 import { getBibleBooks } from "@/data/bible";
 import {
   BIBLE_ATTRIBUTION,
@@ -75,6 +75,13 @@ export default function BibleIndexPage() {
           >
             Ir a Apocalipsis 22
             <ArrowRight className="size-4" />
+          </Link>
+          <Link
+            href="/buscar?tipo=versiculos"
+            className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted transition hover:border-accent/40 hover:text-accent"
+          >
+            <Search className="size-4" />
+            Buscar por libro, capítulo y versículo
           </Link>
         </div>
       </PageHeader>

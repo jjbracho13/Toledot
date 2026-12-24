@@ -12,7 +12,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 - **541 personajes** de toda la Escritura: patriarcas antediluvianos, tabla de las naciones, patriarcas postdiluvianos, Esaú/Edom, las doce tribus, la casa de Leví, la línea davídica, reyes de Judá e Israel, jueces, Rut, profetas, exilio, apóstoles y familias del Nuevo Testamento.
 - **1 186 citas bíblicas** enlazadas al pasaje exacto (libro, capítulo y versículos), con apertura directa en el lector bíblico interno de Toledot.
-- **Biblia completa integrada** (`/biblia`): 66 libros, 1 189 capítulos y 31 092 versículos de la **Reina-Valera 1909, edición Sonido de Vida (RV-SDV)** (licencia CC BY 4.0), de Génesis a Apocalipsis, con navegación por libro y capítulo, capítulos anterior/siguiente y resaltado del pasaje citado. Sin anuncios, sin rastreadores y sin salir de la aplicación.
+- **Biblia completa integrada** (`/biblia`): 66 libros, 1 189 capítulos y 31 092 versículos de la **Reina-Valera 1909, edición Sonido de Vida (RV-SDV)** (licencia CC BY 4.0), de Génesis a Apocalipsis, con navegación por libro y capítulo, un selector de versículos con la misma rejilla desplegable que los capítulos para filtrar la lectura a un versículo o rango concreto, capítulos anterior/siguiente y resaltado del pasaje citado. Sin anuncios, sin rastreadores y sin salir de la aplicación.
 - **46 matrimonios**, **26 acontecimientos cronológicos**, **37 lugares** y **8 linajes curados**.
 - **3 planes de estudio** de siete días con pasos, enfoque, descripción y citas verificadas.
 - **Edades y años de vida** tal como los declara el texto. Cuando la Biblia no revela una edad se indica «No revelado». Las edades deducidas se marcan con `ageEstimated` y se muestran con «≈».
