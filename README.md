@@ -12,7 +12,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 - **541 personajes** de toda la Escritura: patriarcas antediluvianos, tabla de las naciones, patriarcas postdiluvianos, Esaú/Edom, las doce tribus, la casa de Leví, la línea davídica, reyes de Judá e Israel, jueces, Rut, profetas, exilio, apóstoles y familias del Nuevo Testamento.
 - **1 186 citas bíblicas** enlazadas al pasaje exacto (libro, capítulo y versículos), con apertura directa en el lector bíblico interno de Toledot.
-- **Biblia completa integrada** (`/biblia`): 66 libros, 1 189 capítulos y 31 092 versículos de la **Reina-Valera 1909, edición Sonido de Vida (RV-SDV)** (licencia CC BY 4.0), de Génesis a Apocalipsis, con navegación por libro y capítulo, un selector de versículos con la misma rejilla desplegable que los capítulos para filtrar la lectura a un versículo o rango concreto, capítulos anterior/siguiente y resaltado del pasaje citado. Sin anuncios, sin rastreadores y sin salir de la aplicación.
+- **Biblia completa integrada** (`/biblia`): 66 libros, 1 189 capítulos y 31 092 versículos de la **Reina-Valera 1909, edición Sonido de Vida (RV-SDV)** (licencia CC BY 4.0), de Génesis a Apocalipsis, con navegación por libro y capítulo, un selector de versículos con la misma rejilla desplegable que los capítulos para elegir varios versículos continuos (por ejemplo 22, 23 y 24) o alternados (por ejemplo 22 y 25) y filtrar la lectura a esa selección, capítulos anterior/siguiente y resaltado del pasaje citado. Sin anuncios, sin rastreadores y sin salir de la aplicación.
 - **46 matrimonios**, **26 acontecimientos cronológicos**, **37 lugares** y **8 linajes curados**.
 - **3 planes de estudio** de siete días con pasos, enfoque, descripción y citas verificadas.
 - **Edades y años de vida** tal como los declara el texto. Cuando la Biblia no revela una edad se indica «No revelado». Las edades deducidas se marcan con `ageEstimated` y se muestran con «≈».
@@ -23,7 +23,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **Árbol genealógico interactivo** por personaje: descendencia y ascendencia, con diseños vertical, horizontal y radial, desplazamiento, zoom (rueda, botones y teclado) y selección de nodos.
 - **Línea de tiempo de coetáneos** para situar a cada personaje junto a quienes vivieron cerca de su época.
 - **Genealogías en paralelo** (`/genealogias`): compara varios linajes lado a lado, incluidos Mateo 1 y Lucas 3.
-- **Lector bíblico interno** (`/biblia/[libro]/[capítulo]`): lectura de la Biblia completa por capítulos, navegación entre capítulos y libros, índice de los 66 libros, anclas por versículo (`#v7`) y pasaje destacado (`?v=7-10`). Las citas de personajes, lugares, cronología, planes y búsqueda abren este lector con el versículo o rango resaltado.
+- **Lector bíblico interno** (`/biblia/[libro]/[capítulo]`): lectura de la Biblia completa por capítulos, navegación entre capítulos y libros, índice de los 66 libros, anclas por versículo (`#v7`), pasaje destacado (`?v=7-10`) y selección múltiple de versículos continuos o alternados (`?v=22-24,28&filtrar=1`). Las citas de personajes, lugares, cronología, planes y búsqueda abren este lector con el versículo o rango resaltado.
 - **Cronología con cuatro sistemas**: AM bíblico, Ussher, Septuaginta (LXX) y cronología arqueológica, con conmutador (`?sistema=`).
 - **Mapa geográfico real** (`/lugares`) con Leaflet y OpenStreetMap, agrupación de marcadores (clústeres), popups con enlace a la ficha, filtro por región y vista esquemática SVG alternativa (`?mapa=esquematico`).
 - **Árbol genealógico unificado** (`/arbol`): red completa por generaciones con filtro por linaje, descendencia desde cualquier personaje, filtro por testamento y ruta destacada entre dos personajes.
@@ -57,7 +57,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **TypeScript estricto**, Drizzle ORM + postgres.js, Zod en servidor y Tailwind CSS v4.
 - **Validador de datos** (`npm run data:validate`): comprueba IDs únicos, referencias bíblicas válidas, padres/madres existentes, fechas coherentes, citas de lugares y planes.
 - **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico, resaltado, referencias y enlaces bíblicos, integridad de los 66 libros, y utilidades).
-- **Pruebas de extremo a extremo** con Playwright (41 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lector de la Biblia interna, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
+- **Pruebas de extremo a extremo** con Playwright (42 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lector de la Biblia interna, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
 - **Migración inicial Drizzle** en `drizzle/0000_init_toledot.sql` (11 tablas + extensión `pg_trgm` e índice de búsqueda).
 - **Integración continua** en `.github/workflows/ci.yml`: tipos, validación, tests, base de datos PostgreSQL 17, build y E2E.
 - **Copias de seguridad** con `scripts/backup.sh` y `scripts/restore.sh`.
@@ -65,7 +65,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 ### PWA, accesibilidad, SEO e i18n
 
-- **PWA instalable**: manifiesto con accesos directos (Biblia, buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v7 con precarga de la página offline, del índice de personajes y del índice bíblico.
+- **PWA instalable**: manifiesto con accesos directos (Biblia, buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v8 con precarga de la página offline, del índice de personajes y del índice bíblico.
 - **Sin conexión**: navegaciones con red primero y respaldo cacheado; `/offline.html` permite buscar en el índice local de 541 personajes; el buscador rápido (`⌘K`) también usa ese índice si la API no responde.
 - **Accesibilidad**: enlace «Saltar al contenido principal», foco visible, trampa de foco y cierre con Escape en el menú móvil y el buscador, `aria-current` en la navegación activa, regiones `status`/`alert` y respeto a `prefers-reduced-motion`.
 - **Tres temas**: claro, pergamino (sepia) y oscuro, con detección de preferencia del sistema y persistencia local.

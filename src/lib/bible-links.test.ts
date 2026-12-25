@@ -21,6 +21,9 @@ describe("enlaces internos de la Biblia", () => {
     expect(bibleVerseFilterHref({ slug: "genesis" }, 2, 7, 10)).toBe(
       "/biblia/genesis/2?v=7-10&filtrar=1#v7",
     );
+    expect(bibleVerseFilterHref({ slug: "genesis" }, 32, 22, 24)).toBe(
+      "/biblia/genesis/32?v=22-24&filtrar=1#v22",
+    );
   });
 
   it("resuelve referencias bíblicas escritas en español", () => {

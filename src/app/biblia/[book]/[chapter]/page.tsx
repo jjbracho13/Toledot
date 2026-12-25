@@ -9,12 +9,15 @@ import {
   BIBLE_NAME,
   BIBLE_VERSION,
 } from "@/lib/bible-meta";
+import { findBibleBookBySlug } from "@/lib/bible-links";
 import {
-  bibleVerseFilterHref,
-  findBibleBookBySlug,
-  parseVerseHighlight,
-} from "@/lib/bible-links";
+  bibleVerseSelectionHref,
+  formatVerseSelectionLabel,
+  parseVerseSelection,
+  serializeVerseSelection,
+} from "@/lib/verse-selection";
 import { BibleNavigator } from "@/components/bible-navigator";
+import { VerseSelector } from "@/components/verse-selector";
 import { Breadcrumbs } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -144,22 +147,20 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
   const chapterVerses = book.chapters[chapter - 1];
   const { previous, next } = getNeighbors(books, bookIndex, chapter);
   const sp = await searchParams;
-  const rawHighlight = typeof sp.v === "string" ? sp.v : undefined;
-  const highlight = parseVerseHighlight(rawHighlight, chapterVerses.length);
+  const rawVerses = typeof sp.v === "string" ? sp.v : undefined;
+  const requestedVerses = parseVerseSelection(rawVerses, chapterVerses.length);
   const filterRequested = sp.filtrar === "1" || sp.filtrar === "true";
-  const activeFilter = filterRequested && highlight ? highlight : null;
+  const activeFilter =
+    filterRequested && requestedVerses.length > 0 ? requestedVerses : [];
+  const activeFilterSet = new Set(activeFilter);
+  const highlightedVerses = new Set(requestedVerses);
   const visibleVerses = chapterVerses
     .map((text, index) => ({ verse: index + 1, text }))
-    .filter(
-      (row) =>
-        !activeFilter || (row.verse >= activeFilter.start && row.verse <= activeFilter.end),
-    );
+    .filter((row) => activeFilterSet.size === 0 || activeFilterSet.has(row.verse));
   const filterLabel =
-    activeFilter == null
-      ? ""
-      : activeFilter.start === activeFilter.end
-        ? `el versículo ${activeFilter.start}`
-        : `los versículos ${activeFilter.start}–${activeFilter.end}`;
+    activeFilter.length > 0 ? formatVerseSelectionLabel(activeFilter) : "";
+  const firstActive = activeFilter[0] ?? 1;
+  const lastActive = activeFilter[activeFilter.length - 1] ?? firstActive;
   const numberFormat = new Intl.NumberFormat("es-ES");
 
   return (
@@ -278,56 +279,15 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
                 {chapterVerses.length}
               </span>
             </summary>
-            <nav
-              aria-label={`Versículos de ${book.name} ${chapter}`}
-              className="mt-3 grid max-h-64 grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto pr-1"
-            >
-              {chapterVerses.map((_, index) => {
-                const verse = index + 1;
-                const active =
-                  activeFilter != null &&
-                  verse >= activeFilter.start &&
-                  verse <= activeFilter.end;
-                return (
-                  <Link
-                    key={verse}
-                    href={bibleVerseFilterHref(book, chapter, verse)}
-                    aria-current={active ? "page" : undefined}
-                    aria-label={`Versículo ${verse} de ${book.name} ${chapter}`}
-                    className={`grid h-8 place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
-                      active
-                        ? "bg-accent text-white shadow-sm"
-                        : "bg-surface-2/70 text-muted hover:bg-accent-soft hover:text-accent"
-                    }`}
-                  >
-                    {verse}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-[11px] text-muted">
-              <span>
-                Pulsa un número para mostrar solo ese versículo
-                {activeFilter ? " o vuelve al capítulo completo." : "."}
-              </span>
-              <div className="flex flex-wrap items-center gap-3">
-                {activeFilter && (
-                  <Link
-                    href={`/biblia/${book.slug}/${chapter}`}
-                    className="font-semibold text-accent hover:underline"
-                  >
-                    Ver capítulo completo
-                  </Link>
-                )}
-                <Link
-                  href={`/buscar?tipo=versiculos&libro=${book.id}&capitulo=${chapter}`}
-                  className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
-                >
-                  <Search className="size-3" />
-                  Buscar en este capítulo
-                </Link>
-              </div>
-            </div>
+            <VerseSelector
+              key={`${chapter}:${filterRequested ? "f" : "h"}:${serializeVerseSelection(requestedVerses)}`}
+              bookSlug={book.slug}
+              bookId={book.id}
+              bookName={book.name}
+              chapter={chapter}
+              verseCount={chapterVerses.length}
+              initialSelected={requestedVerses}
+            />
           </details>
 
           <article
@@ -341,19 +301,19 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
               </span>
             </header>
 
-            {activeFilter && (
+            {activeFilter.length > 0 && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
                 <p>
                   <strong className="text-fg">Filtro activo:</strong> mostrando solo{" "}
                   {filterLabel} de {book.name} {chapter}.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  {activeFilter.start > 1 && (
+                  {firstActive > 1 && (
                     <Link
-                      href={bibleVerseFilterHref(book, chapter, activeFilter.start - 1)}
+                      href={bibleVerseSelectionHref(book, chapter, [firstActive - 1])}
                       className="font-semibold text-accent hover:underline"
                     >
-                      ← Versículo {activeFilter.start - 1}
+                      ← Versículo {firstActive - 1}
                     </Link>
                   )}
                   <Link
@@ -362,12 +322,12 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
                   >
                     Ver capítulo completo
                   </Link>
-                  {activeFilter.start < chapterVerses.length && (
+                  {lastActive < chapterVerses.length && (
                     <Link
-                      href={bibleVerseFilterHref(book, chapter, activeFilter.start + 1)}
+                      href={bibleVerseSelectionHref(book, chapter, [lastActive + 1])}
                       className="font-semibold text-accent hover:underline"
                     >
-                      Versículo {activeFilter.start + 1} →
+                      Versículo {lastActive + 1} →
                     </Link>
                   )}
                 </div>
@@ -376,8 +336,7 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
 
             <div className="space-y-1">
               {visibleVerses.map(({ verse, text }) => {
-                const highlighted =
-                  highlight != null && verse >= highlight.start && verse <= highlight.end;
+                const highlighted = highlightedVerses.has(verse);
                 return (
                   <p
                     key={verse}
