@@ -97,5 +97,89 @@ test.describe("Responsive móvil", () => {
       await expect(page).toHaveURL(/\/biblia\/genesis\/32$/);
       await expect(verse22).toHaveAttribute("aria-pressed", "false");
     });
+
+    test("arrastrar con el dedo selecciona versículos seguidos y deslizar en vertical desplaza", async ({
+      page,
+    }) => {
+      await page.goto("/biblia/genesis/32", { waitUntil: "networkidle" });
+      const selector = page.getByRole("navigation", { name: "Versículos de Génesis 32" });
+      await selector.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(200);
+
+      const client = await page.context().newCDPSession(page);
+      const touch = async (
+        type: "touchStart" | "touchMove" | "touchEnd",
+        point?: { x: number; y: number },
+      ) => {
+        await client.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: point
+            ? [{ x: point.x, y: point.y, id: 1, radiusX: 2, radiusY: 2, force: 1 }]
+            : [],
+        });
+      };
+      const centerOf = async (verse: number) => {
+        const box = await page
+          .getByRole("button", { name: `Versículo ${verse} de Génesis 32` })
+          .boundingBox();
+        expect(box).toBeTruthy();
+        return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
+      };
+      const pressed = (verse: number) =>
+        page.getByRole("button", { name: `Versículo ${verse} de Génesis 32` });
+      const articleVerses = page.locator("article [data-verse]");
+
+      // Arrastre horizontal inmediato: 22 → 23 → 24.
+      const p22 = await centerOf(22);
+      const p23 = await centerOf(23);
+      const p24 = await centerOf(24);
+      await touch("touchStart", p22);
+      await touch("touchMove", p23);
+      await page.waitForTimeout(20);
+      await touch("touchMove", p24);
+      await page.waitForTimeout(20);
+      await touch("touchEnd");
+      await page.waitForTimeout(120);
+      for (const verse of [22, 23, 24]) {
+        await expect(pressed(verse)).toHaveAttribute("aria-pressed", "true");
+      }
+      await expect(articleVerses).toHaveCount(3);
+      await expect(page).toHaveURL(/\?v=22-24&filtrar=1#v22$/);
+
+      // Deslizar en vertical no marca versículos: desplaza la página.
+      await page.getByRole("button", { name: "Limpiar selección" }).tap();
+      await expect(articleVerses).toHaveCount(32);
+      await selector.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(200);
+      const scrollBefore = await page.evaluate(() => window.scrollY);
+      const start = await centerOf(22);
+      await touch("touchStart", start);
+      await touch("touchMove", { x: start.x, y: start.y - 30 });
+      await page.waitForTimeout(20);
+      await touch("touchMove", { x: start.x, y: start.y - 80 });
+      await page.waitForTimeout(20);
+      await touch("touchEnd");
+      await page.waitForTimeout(120);
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollBefore);
+      await expect(pressed(22)).toHaveAttribute("aria-pressed", "false");
+      await expect(articleVerses).toHaveCount(32);
+
+      // Mantener pulsado y arrastrar en vertical: 22 → 29 en cualquier dirección.
+      await selector.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(200);
+      const holdStart = await centerOf(22);
+      const holdEnd = await centerOf(29);
+      await touch("touchStart", holdStart);
+      await page.waitForTimeout(450);
+      await touch("touchMove", holdEnd);
+      await page.waitForTimeout(25);
+      await touch("touchEnd");
+      await page.waitForTimeout(120);
+      for (const verse of [22, 23, 24, 25, 26, 27, 28, 29]) {
+        await expect(pressed(verse)).toHaveAttribute("aria-pressed", "true");
+      }
+      await expect(articleVerses).toHaveCount(8);
+      await expect(page).toHaveURL(/\?v=22-29&filtrar=1#v22$/);
+    });
   });
 });
