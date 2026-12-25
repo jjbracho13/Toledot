@@ -198,6 +198,27 @@ sudo docker compose up -d --build app
 
 ---
 
+## Aplicación Android (APK)
+
+La carpeta `android/` contiene un contenedor nativo mínimo (WebView + Java, sin Gradle ni dependencias externas) que abre Toledot a pantalla completa en el teléfono. La APK firmada se genera con:
+
+```bash
+./android/build-apk.sh
+# Salida por defecto: dist/Toledot-1.0.0.apk
+```
+
+- **Requisitos del teléfono**: Android 7.0 o superior (API 24), misma red Wi-Fi que la computadora y el servidor Toledot encendido (`sudo docker compose up -d`).
+- **Instalación**: copia `dist/Toledot-1.0.0.apk` al teléfono (cable USB, Bluetooth o carpeta de descargas), ábrela y acepta la instalación de aplicaciones desconocidas. Aparece como **Toledot** con su propio icono.
+- **Servidor**: por defecto abre `http://192.168.100.22:3000`. Si la IP de la computadora cambia, la pantalla de error permite escribir la nueva dirección y pulsar «Guardar y reintentar»; también está en el menú `⋮` → «Cambiar servidor…», junto a «Recargar», «Ir al inicio» y «Abrir en el navegador».
+- **Compilación**: requiere el SDK de Android (`platforms/android-35`, `build-tools/35.0.0`) y un JDK. El script busca el SDK en `ANDROID_HOME`, `~/Android/Sdk` o `/tmp/opencode/android-sdk`. También acepta `VERSION_NAME` y `VERSION_CODE`:
+  ```bash
+  VERSION_NAME=1.0.1 VERSION_CODE=2 ./android/build-apk.sh
+  ```
+- **Firma**: la primera compilación crea `android/keystore/toledot-release.p12` y `keystore.properties` (ignorados por Git). Conserva esa carpeta: Android exige la misma clave para actualizar una APK ya instalada; si se pierde, habrá que desinstalar antes de instalar la nueva.
+- La APK es un envoltorio de la aplicación web: el contenido y las funciones siguen viviendo en el servidor Toledot, por lo que necesita conexión con él.
+
+---
+
 ## Scripts
 
 | Comando | Descripción |

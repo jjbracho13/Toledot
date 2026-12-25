@@ -16,3 +16,7 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# Android: artefactos de compilación y firma local
+/android/build/
+/android/keystore/
