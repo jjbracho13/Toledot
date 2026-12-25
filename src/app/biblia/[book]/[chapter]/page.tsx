@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { getBibleBooks, type BibleBook } from "@/data/bible";
 import {
   BIBLE_ATTRIBUTION,
@@ -10,14 +9,10 @@ import {
   BIBLE_VERSION,
 } from "@/lib/bible-meta";
 import { findBibleBookBySlug } from "@/lib/bible-links";
-import {
-  bibleVerseSelectionHref,
-  formatVerseSelectionLabel,
-  parseVerseSelection,
-  serializeVerseSelection,
-} from "@/lib/verse-selection";
+import { parseVerseSelection, serializeVerseSelection } from "@/lib/verse-selection";
 import { BibleNavigator } from "@/components/bible-navigator";
-import { VerseSelector } from "@/components/verse-selector";
+import { BibleChapterReader } from "@/components/bible-chapter-reader";
+import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
 import { Breadcrumbs } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +53,14 @@ function getNeighbors(books: BibleBook[], bookIndex: number, chapter: number) {
   return { previous, next };
 }
 
+function toNavTarget(ref: ChapterRef | null): ChapterNavTarget | null {
+  if (!ref) return null;
+  return {
+    name: `${ref.book.name} ${ref.chapter}`,
+    href: `/biblia/${ref.book.slug}/${ref.chapter}`,
+  };
+}
+
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const resolved = resolveChapter(await params);
   if (!resolved) return { title: "Capítulo no encontrado" };
@@ -70,73 +73,6 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   };
 }
 
-function ChapterNav({
-  previous,
-  next,
-}: {
-  previous: ChapterRef | null;
-  next: ChapterRef | null;
-}) {
-  return (
-    <nav
-      aria-label="Navegación entre capítulos"
-      className="flex flex-wrap items-center justify-between gap-2"
-    >
-      {previous ? (
-        <Link
-          href={`/biblia/${previous.book.slug}/${previous.chapter}`}
-          aria-label={`Capítulo anterior: ${previous.book.name} ${previous.chapter}`}
-          className="inline-flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-left transition hover:border-accent/45 hover:text-accent"
-        >
-          <ChevronLeft className="size-4 shrink-0" />
-          <span className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-              Anterior
-            </span>
-            <span className="block truncate text-xs font-semibold">
-              {previous.book.name} {previous.chapter}
-            </span>
-          </span>
-        </Link>
-      ) : (
-        <span
-          aria-disabled="true"
-          className="inline-flex items-center gap-2 rounded-xl border border-line/60 px-3 py-2 text-xs text-muted/50"
-        >
-          <ChevronLeft className="size-4" />
-          Principio de la Biblia
-        </span>
-      )}
-
-      {next ? (
-        <Link
-          href={`/biblia/${next.book.slug}/${next.chapter}`}
-          aria-label={`Capítulo siguiente: ${next.book.name} ${next.chapter}`}
-          className="inline-flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-right transition hover:border-accent/45 hover:text-accent"
-        >
-          <span className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-              Siguiente
-            </span>
-            <span className="block truncate text-xs font-semibold">
-              {next.book.name} {next.chapter}
-            </span>
-          </span>
-          <ChevronRight className="size-4 shrink-0" />
-        </Link>
-      ) : (
-        <span
-          aria-disabled="true"
-          className="inline-flex items-center gap-2 rounded-xl border border-line/60 px-3 py-2 text-xs text-muted/50"
-        >
-          Fin de la Biblia
-          <ChevronRight className="size-4" />
-        </span>
-      )}
-    </nav>
-  );
-}
-
 export default async function BibleChapterPage({ params, searchParams }: Props) {
   const resolved = resolveChapter(await params);
   if (!resolved) notFound();
@@ -146,21 +82,13 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
   const bookIndex = books.findIndex((candidate) => candidate.slug === book.slug);
   const chapterVerses = book.chapters[chapter - 1];
   const { previous, next } = getNeighbors(books, bookIndex, chapter);
+  const previousNav = toNavTarget(previous);
+  const nextNav = toNavTarget(next);
+
   const sp = await searchParams;
   const rawVerses = typeof sp.v === "string" ? sp.v : undefined;
   const requestedVerses = parseVerseSelection(rawVerses, chapterVerses.length);
   const filterRequested = sp.filtrar === "1" || sp.filtrar === "true";
-  const activeFilter =
-    filterRequested && requestedVerses.length > 0 ? requestedVerses : [];
-  const activeFilterSet = new Set(activeFilter);
-  const highlightedVerses = new Set(requestedVerses);
-  const visibleVerses = chapterVerses
-    .map((text, index) => ({ verse: index + 1, text }))
-    .filter((row) => activeFilterSet.size === 0 || activeFilterSet.has(row.verse));
-  const filterLabel =
-    activeFilter.length > 0 ? formatVerseSelectionLabel(activeFilter) : "";
-  const firstActive = activeFilter[0] ?? 1;
-  const lastActive = activeFilter[activeFilter.length - 1] ?? firstActive;
   const numberFormat = new Intl.NumberFormat("es-ES");
 
   return (
@@ -189,7 +117,7 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
                 {chapterVerses.length === 1 ? "versículo" : "versículos"}
               </p>
             </div>
-            <ChapterNav previous={previous} next={next} />
+            <ChapterNav previous={previousNav} next={nextNav} />
           </div>
         </div>
       </div>
@@ -269,110 +197,16 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
             </nav>
           </details>
 
-          <details className="group card mb-5 p-4" open>
-            <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm transition [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="size-3.5 shrink-0 text-accent transition group-open:rotate-90" />
-              <span className="min-w-0 flex-1 truncate font-semibold text-accent">
-                Versículos de {book.name} {chapter}
-              </span>
-              <span className="shrink-0 text-[10px] tabular-nums text-muted/70">
-                {chapterVerses.length}
-              </span>
-            </summary>
-            <VerseSelector
-              key={`${chapter}:${filterRequested ? "f" : "h"}:${serializeVerseSelection(requestedVerses)}`}
-              bookSlug={book.slug}
-              bookId={book.id}
-              bookName={book.name}
-              chapter={chapter}
-              verseCount={chapterVerses.length}
-              initialSelected={requestedVerses}
-            />
-          </details>
-
-          <article
-            aria-label={`${book.name} ${chapter}`}
-            className="card p-5 md:p-9"
-          >
-            <header className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-4">
-              <p className="ornament">Libro de {book.name} · capítulo {chapter}</p>
-              <span className="rounded-full border border-line px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-                {BIBLE_VERSION}
-              </span>
-            </header>
-
-            {activeFilter.length > 0 && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
-                <p>
-                  <strong className="text-fg">Filtro activo:</strong> mostrando solo{" "}
-                  {filterLabel} de {book.name} {chapter}.
-                </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {firstActive > 1 && (
-                    <Link
-                      href={bibleVerseSelectionHref(book, chapter, [firstActive - 1])}
-                      className="font-semibold text-accent hover:underline"
-                    >
-                      ← Versículo {firstActive - 1}
-                    </Link>
-                  )}
-                  <Link
-                    href={`/biblia/${book.slug}/${chapter}`}
-                    className="font-semibold text-accent hover:underline"
-                  >
-                    Ver capítulo completo
-                  </Link>
-                  {lastActive < chapterVerses.length && (
-                    <Link
-                      href={bibleVerseSelectionHref(book, chapter, [lastActive + 1])}
-                      className="font-semibold text-accent hover:underline"
-                    >
-                      Versículo {lastActive + 1} →
-                    </Link>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1">
-              {visibleVerses.map(({ verse, text }) => {
-                const highlighted = highlightedVerses.has(verse);
-                return (
-                  <p
-                    key={verse}
-                    id={`v${verse}`}
-                    data-verse={verse}
-                    data-highlighted={highlighted ? "true" : undefined}
-                    className={`verse -mx-2 scroll-mt-24 rounded-lg px-2 py-1.5 font-display text-[1.08rem] leading-8 text-fg/95 md:text-lg md:leading-9 ${
-                      highlighted ? "bg-accent-soft ring-1 ring-accent/30" : ""
-                    }`}
-                  >
-                    <sup className="mr-2 select-none font-sans text-[10px] font-bold text-accent">
-                      <a
-                        href={`#v${verse}`}
-                        aria-label={`Enlazar al versículo ${verse}`}
-                        className="hover:underline"
-                      >
-                        {verse}
-                      </a>
-                    </sup>
-                    {text}
-                  </p>
-                );
-              })}
-            </div>
-
-            <footer className="mt-8 border-t border-line/70 pt-5">
-              <ChapterNav previous={previous} next={next} />
-              <p className="mt-5 text-[11px] leading-relaxed text-muted/80">
-                Texto bíblico: {BIBLE_ATTRIBUTION}.{" "}
-                <Link href="/biblia" className="underline hover:text-accent">
-                  Ver todos los libros
-                </Link>
-                .
-              </p>
-            </footer>
-          </article>
+          <BibleChapterReader
+            key={`${chapter}:${filterRequested ? "f" : "h"}:${serializeVerseSelection(requestedVerses)}`}
+            book={{ id: book.id, slug: book.slug, name: book.name }}
+            chapter={chapter}
+            verses={chapterVerses}
+            initialSelected={requestedVerses}
+            initialFilter={filterRequested}
+            previous={previousNav}
+            next={nextNav}
+          />
         </div>
       </section>
     </>
