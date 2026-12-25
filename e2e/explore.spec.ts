@@ -83,6 +83,9 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
 
   test("libros con coincidencias y erratas en personajes", async ({ page }) => {
     await page.goto("/buscar?q=corona");
+    // «corona» debe mostrar 2 Timoteo 4:8 entre los primeros resultados.
+    await expect(page.locator("main")).toContainText("2 Timoteo 4:8");
+    await expect(page.locator("main")).toContainText(/corona de justicia/i);
     await expect(page.locator("main")).toContainText("Libros con coincidencias:");
     const timoteoFacet = page.getByRole("link", { name: /2 Timoteo/ }).first();
     await expect(timoteoFacet).toBeVisible();
@@ -174,6 +177,11 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     );
     await expect(dialog).toContainText(/1\s+versículo/);
     await expect(dialog).toContainText(/frase exacta/i);
+
+    // Una palabra frecuente incluye el versículo destacado de 2 Timoteo.
+    await input.fill("corona");
+    await expect(dialog).toContainText("2 Timoteo 4:8");
+    await expect(dialog).toContainText(/corona de justicia/i);
 
     // También sugiere resultados si el usuario escribe una palabra con errata.
     await input.fill("corrona de justicia");

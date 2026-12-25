@@ -847,7 +847,22 @@ export async function searchVerses(
     sql` `,
   )} else 999 end`;
 
-  async function runTextQuery(where: SQL, orderBy: SQL[] = []) {
+  // Relevancia editorial: los versículos citados en las fichas de personajes
+  // (y por tanto destacados en Toledot) se muestran antes que el resto.
+  const citationScore = sql<number>`(
+    select count(*)::int
+    from ${citations}
+    where ${citations.book} = ${verses.book}
+      and ${citations.chapter} = ${verses.chapter}
+      and ${verses.verse} >= ${citations.verseStart}
+      and ${verses.verse} <= coalesce(${citations.verseEnd}, ${citations.verseStart})
+  )`;
+
+  async function runTextQuery(
+    where: SQL,
+    orderBy: SQL[] = [],
+    includeCitationRelevance = true,
+  ) {
     const [countRow, rows] = await Promise.all([
       db
         .select({ count: sql<number>`count(*)::int` })
@@ -857,7 +872,13 @@ export async function searchVerses(
         .select()
         .from(verses)
         .where(where)
-        .orderBy(...orderBy, bookOrder, asc(verses.chapter), asc(verses.verse))
+        .orderBy(
+          ...orderBy,
+          ...(includeCitationRelevance ? [sql`${citationScore} desc`] : []),
+          bookOrder,
+          asc(verses.chapter),
+          asc(verses.verse),
+        )
         .limit(limit)
         .offset(offset),
     ]);
@@ -1002,7 +1023,7 @@ export async function searchVerses(
 
   // 2) Sin texto de búsqueda: listar los versículos que cumplen los filtros.
   if (!hasQuery) {
-    const outcome = await runTextQuery(and(...baseFilters)!);
+    const outcome = await runTextQuery(and(...baseFilters)!, [], false);
     const filteredBook = opts.bookId
       ? books.find((candidate) => candidate.id === opts.bookId)
       : undefined;
