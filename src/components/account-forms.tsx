@@ -27,7 +27,7 @@ export function AccountForms({
   );
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <form action={profileAction} className="card space-y-3 p-5">
         <h3 className="flex items-center gap-2 font-display text-lg font-semibold">
           <UserRound className="size-4 text-accent" />

@@ -56,7 +56,7 @@ export default async function PlansPage() {
       </PageHeader>
 
       <section className="container-page py-10">
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {studyPlans.map((plan) => {
             const done = completedByPlan.get(plan.id)?.size ?? 0;
             const percent = Math.round((done / plan.steps.length) * 100);

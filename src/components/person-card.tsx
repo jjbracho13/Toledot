@@ -20,7 +20,7 @@ export function PersonCard({
     <Link
       href={`/persona/${person.id}`}
       className={cn(
-        "group card flex items-start gap-3 p-4 transition hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg",
+        "group card flex min-w-0 items-start gap-3 p-4 transition hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg",
         className,
       )}
     >

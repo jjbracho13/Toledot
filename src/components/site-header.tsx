@@ -25,18 +25,18 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/80 backdrop-blur-xl">
-      <div className="container-page flex h-16 items-center gap-4">
+      <div className="container-page flex h-16 items-center gap-2 sm:gap-4">
         <Link
           href="/"
-          className="group flex shrink-0 items-center gap-2.5"
+          className="group flex shrink-0 items-center gap-2 sm:gap-2.5"
           aria-label="Toledot, inicio"
         >
-          <span className="grid size-9 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent shadow-sm transition group-hover:border-accent/50">
+          <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent shadow-sm transition group-hover:border-accent/50 sm:size-9">
             <TreeMark className="size-5" />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="font-display text-lg font-semibold tracking-tight">Toledot</span>
-            <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
+            <span className="font-display text-base font-semibold tracking-tight sm:text-lg">Toledot</span>
+            <span className="mt-0.5 hidden text-[9px] font-medium uppercase tracking-[0.12em] text-muted min-[360px]:block sm:text-[10px] sm:tracking-[0.18em]">
               Genealogías bíblicas
             </span>
           </span>
@@ -44,7 +44,7 @@ export async function SiteHeader() {
 
         <NavLinks links={navLinks} />
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <SearchCommand />
           <ThemeToggle />
           <div className="hidden items-center gap-1.5 md:flex">

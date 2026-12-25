@@ -134,13 +134,16 @@ export default async function ChronologyPage({ searchParams }: Props) {
                 {group.events.map((event, index) => {
                   const personId = RELATED_PERSON[event.id];
                   return (
-                    <li key={event.id} className="relative grid gap-3 md:grid-cols-[9rem_1fr]">
-                      <div className="md:pt-4 md:text-right">
+                    <li
+                      key={event.id}
+                      className="relative grid grid-cols-1 gap-3 md:grid-cols-[9rem_1fr]"
+                    >
+                      <div className="min-w-0 md:pt-4 md:text-right">
                         <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
                           {formatEventYear(event, system)}
                         </p>
                       </div>
-                      <div className="relative border-l border-line pb-6 pl-5 md:pl-7">
+                      <div className="relative min-w-0 border-l border-line pb-6 pl-5 md:pl-7">
                         <span className="absolute -left-[5px] top-6 size-2.5 rounded-full border-2 border-bg bg-accent" />
                         <div className="card p-4 transition hover:border-accent/30 md:p-5">
                           <div className="flex flex-wrap items-start justify-between gap-2">

@@ -173,7 +173,7 @@ export default async function UnifiedTreePage({ searchParams }: Props) {
 
       <section className="container-page py-8">
         <form action="/arbol" method="get" className="card space-y-4 p-4 md:p-5">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             <label className="block">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
                 Linaje
@@ -246,7 +246,7 @@ export default async function UnifiedTreePage({ searchParams }: Props) {
             </label>
           </div>
 
-          <div className="grid gap-3 border-t border-line/70 pt-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <div className="grid grid-cols-1 gap-3 border-t border-line/70 pt-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
             <label className="block">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
                 Resaltar ruta: desde

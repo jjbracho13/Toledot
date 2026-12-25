@@ -57,7 +57,7 @@ export default async function KinshipPage({ searchParams }: Props) {
 
       <section className="container-page py-8">
         <form action="/parentesco" method="get" className="card p-4 md:p-5">
-          <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto] md:items-end">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto] md:items-end">
             <label className="block">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
                 Primer personaje

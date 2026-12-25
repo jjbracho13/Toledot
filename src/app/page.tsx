@@ -242,7 +242,7 @@ export default async function HomePage() {
             </Link>
           }
         />
-        <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((person) => (
             <PersonCard key={person.id} person={person} />
           ))}
@@ -307,8 +307,8 @@ export default async function HomePage() {
 
       {/* -------------------------- DATOS Y RÉCORDS -------------------------- */}
       <section className="container-page py-14 md:py-18">
-        <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-          <div>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="min-w-0">
             <SectionHeading
               eyebrow="Récords bíblicos"
               title="Las vidas más longevas"
@@ -351,7 +351,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <SectionHeading
               eyebrow="Cronología"
               title="De la creación a la iglesia"
@@ -434,7 +434,7 @@ export default async function HomePage() {
       {/* small helper demo of ancestor ladder for SEO/value */}
       {methuselah && (
         <section className="container-page pb-16">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="card p-5">
               <BookOpen className="size-5 text-accent" />
               <p className="mt-3 font-display text-lg font-semibold">Citas verificadas</p>

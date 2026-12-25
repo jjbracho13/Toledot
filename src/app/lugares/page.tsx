@@ -122,8 +122,8 @@ export default async function PlacesPage({ searchParams }: Props) {
       </PageHeader>
 
       <section className="container-page py-8">
-        <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <div className="card overflow-hidden p-3 md:p-5">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
+          <div className="card min-w-0 overflow-hidden p-3 md:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-3">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
                 <Navigation className="size-4 text-accent" />
@@ -254,7 +254,7 @@ export default async function PlacesPage({ searchParams }: Props) {
             </div>
           </div>
 
-          <div className="card p-5">
+          <div className="card min-w-0 p-5">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
               <MapPin className="size-4 text-accent" />
               {activeRegion === "todos" ? "Todos los lugares" : activeRegion}
@@ -286,7 +286,7 @@ export default async function PlacesPage({ searchParams }: Props) {
         </div>
       </section>
 
-      <section className="container-page grid gap-5 pb-16 md:grid-cols-2">
+      <section className="container-page grid grid-cols-1 gap-5 pb-16 md:grid-cols-2">
         {ordered
           .filter((place) => activeRegion === "todos" || place.region === activeRegion)
           .map((place) => {
@@ -307,7 +307,11 @@ export default async function PlacesPage({ searchParams }: Props) {
               }),
             }));
             return (
-              <article key={place.id} id={`lugar-${place.id}`} className="card scroll-mt-24 p-5">
+              <article
+                key={place.id}
+                id={`lugar-${place.id}`}
+                className="card min-w-0 scroll-mt-24 p-5"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="font-display text-2xl font-semibold">{place.name}</h2>

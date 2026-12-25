@@ -430,7 +430,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       <section className="container-page py-8">
         {tipo === "versiculos" ? (
           !q && !verseHasFilters ? (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="card p-6">
                 <h2 className="font-display text-xl font-semibold">Buscar por referencia</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -792,7 +792,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                     revisa las coincidencias en el texto bíblico.
                   </p>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {results.map((person) => (
                       <PersonCard key={person.id} person={person} />
                     ))}
@@ -930,7 +930,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                 Buscar «{q}» en el texto bíblico
               </Link>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((person) => (
                 <PersonCard key={person.id} person={person} />
               ))}

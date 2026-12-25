@@ -54,8 +54,8 @@ export function SectionHeading({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-end justify-between gap-4", className)}>
-      <div className="max-w-2xl">
+    <div className={cn("flex min-w-0 flex-wrap items-end justify-between gap-4", className)}>
+      <div className="min-w-0 max-w-2xl">
         {eyebrow && (
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
             {eyebrow}

@@ -87,7 +87,7 @@ export default function BibleIndexPage() {
       </PageHeader>
 
       <section className="container-page py-10">
-        <div className="grid gap-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           {GROUPS.map((group) => {
             const groupBooks = books.filter((book) => book.testament === group.testament);
             return (

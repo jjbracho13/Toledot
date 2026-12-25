@@ -57,7 +57,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **TypeScript estricto**, Drizzle ORM + postgres.js, Zod en servidor y Tailwind CSS v4.
 - **Validador de datos** (`npm run data:validate`): comprueba IDs únicos, referencias bíblicas válidas, padres/madres existentes, fechas coherentes, citas de lugares y planes.
 - **Pruebas unitarias** con Vitest (cronología, parentesco, árbol genealógico, resaltado, referencias y enlaces bíblicos, integridad de los 66 libros, y utilidades).
-- **Pruebas de extremo a extremo** con Playwright (42 pruebas): portada, navegación y menú móvil, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lector de la Biblia interna, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
+- **Pruebas de extremo a extremo** con Playwright (45 pruebas): portada, navegación y menú móvil, responsive de 320 a 414 px, búsqueda de personajes y versículos con filtros y paginación, historial, temas, ficha, árbol, árbol unificado, parentesco, cronología, genealogías, lector de la Biblia interna, lugares con mapa real, planes, colecciones, imagen OG, flujo multiusuario, PWA, accesibilidad, 404, robots, sitemaps y JSON-LD.
 - **Migración inicial Drizzle** en `drizzle/0000_init_toledot.sql` (11 tablas + extensión `pg_trgm` e índice de búsqueda).
 - **Integración continua** en `.github/workflows/ci.yml`: tipos, validación, tests, base de datos PostgreSQL 17, build y E2E.
 - **Copias de seguridad** con `scripts/backup.sh` y `scripts/restore.sh`.
@@ -65,8 +65,9 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 ### PWA, accesibilidad, SEO e i18n
 
-- **PWA instalable**: manifiesto con accesos directos (Biblia, buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v9 con precarga de la página offline, del índice de personajes y del índice bíblico.
+- **PWA instalable**: manifiesto con accesos directos (Biblia, buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v10 con precarga de la página offline, del índice de personajes y del índice bíblico.
 - **Sin conexión**: navegaciones con red primero y respaldo cacheado; `/offline.html` permite buscar en el índice local de 541 personajes; el buscador rápido (`⌘K`) también usa ese índice si la API no responde.
+- **Diseño responsive**: verificado de 320 a 414 px sin desbordamiento horizontal; en móvil la cabecera compacta el logotipo, el menú lateral, el buscador y la Biblia funcionan al toque (el selector de versículos usa toque simple y reserva el arrastre del cursor para ratón/lápiz), y genealogías, mapa esquemático y árbol interactivo se desplazan dentro de su propio panel.
 - **Accesibilidad**: enlace «Saltar al contenido principal», foco visible, trampa de foco y cierre con Escape en el menú móvil y el buscador, `aria-current` en la navegación activa, regiones `status`/`alert` y respeto a `prefers-reduced-motion`.
 - **Tres temas**: claro, pergamino (sepia) y oscuro, con detección de preferencia del sistema y persistencia local.
 - **SEO**: metadatos y canonical por página, Open Graph/Twitter, imagen OG dinámica, JSON-LD (`WebSite`, `WebApplication`, `Person`, `BreadcrumbList`), `robots.txt` y sitemap dividido (`/sitemap.xml` → `/sitemaps/personas.xml`, `linajes.xml`, `biblia.xml`, `estaticas.xml`, `planes.xml`).

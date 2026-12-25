@@ -19,7 +19,7 @@ export default async function LineagesPage() {
       />
 
       <section className="container-page py-10">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {lineages.map((lineage) => {
             const people = lineage.people
               .map((id) => graph.byId.get(id))
