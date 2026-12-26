@@ -20,3 +20,5 @@ playwright/.cache/
 # Android: artefactos de compilación y firma local
 /android/build/
 /android/keystore/
+/android/app/src/main/assets/www/
+/offline/public/data/

@@ -4,21 +4,18 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -28,43 +25,44 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
 /**
- * Contenedor Android de Toledot: carga la aplicación web en un WebView a
- * pantalla completa y permite cambiar la dirección del servidor si la IP de
- * la computadora cambia. Sin dependencias externas (solo SDK de Android).
+ * Contenedor Android autónomo de Toledot: toda la aplicación (interfaz,
+ * genealogías y el texto bíblico RV-SDV) viaja dentro de la APK, en
+ * assets/www, y se sirve al WebView desde un origen local seguro
+ * (https://appassets.androidplatform.net). No necesita la computadora,
+ * servidor ni conexión a Internet.
  */
 public class MainActivity extends Activity {
-    /** Dirección por defecto: servidor Toledot en la red local (misma Wi-Fi). */
-    private static final String DEFAULT_SERVER_URL = "http://192.168.100.22:3000";
-    private static final String PREFS = "toledot_prefs";
-    private static final String KEY_SERVER_URL = "server_url";
-    private static final String UA_SUFFIX = " ToledotAndroid/1.0.0";
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String APP_START_URL = "https://" + APP_HOST + "/index.html";
+    private static final String ASSET_ROOT = "www";
+    private static final String UA_SUFFIX = " ToledotAndroid/1.1.0";
 
     private static final int MENU_RELOAD = 1;
     private static final int MENU_HOME = 2;
-    private static final int MENU_SERVER = 3;
-    private static final int MENU_BROWSER = 4;
+    private static final int MENU_ABOUT = 3;
 
-    private SharedPreferences prefs;
     private WebView webView;
     private View errorView;
-    private EditText serverInput;
     private TextView errorDetail;
-    private String serverUrl;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        String saved = cleanServerUrl(prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL));
-        serverUrl = saved != null ? saved : DEFAULT_SERVER_URL;
         setTitle(R.string.app_name);
 
         getWindow().setStatusBarColor(getColor(R.color.brand_dark));
@@ -94,7 +92,7 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
             showWebView();
         } else {
-            loadServerHome();
+            loadAppHome();
         }
     }
 
@@ -104,28 +102,38 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setLoadsImagesAutomatically(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setTextZoom(100);
         settings.setUserAgentString(settings.getUserAgentString() + UA_SUFFIX);
 
         CookieManager cookies = CookieManager.getInstance();
-        cookies.setAcceptCookie(true);
-        cookies.setAcceptThirdPartyCookies(webView, true);
+        cookies.setAcceptCookie(false);
+        cookies.setAcceptThirdPartyCookies(webView, false);
 
         webView.setBackgroundColor(getColor(R.color.page_background));
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(
                 new WebViewClient() {
                     @Override
+                    public WebResourceResponse shouldInterceptRequest(
+                            WebView view, WebResourceRequest request) {
+                        if (request == null || request.getUrl() == null) return null;
+                        Uri uri = request.getUrl();
+                        if (!isAppUri(uri)) return null;
+                        return serveAsset(uri);
+                    }
+
+                    @Override
                     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                        return handleUri(request.getUrl());
+                        return request == null || handleUri(request.getUrl());
                     }
 
                     @Override
@@ -150,46 +158,107 @@ public class MainActivity extends Activity {
                         if (request != null
                                 && request.isForMainFrame()
                                 && errorResponse != null
-                                && errorResponse.getStatusCode() >= 500) {
+                                && errorResponse.getStatusCode() >= 400) {
                             showError("HTTP " + errorResponse.getStatusCode());
                         }
                     }
                 });
     }
 
+    /** ¿Es una dirección interna de la aplicación empaquetada? */
+    private boolean isAppUri(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        return scheme != null
+                && host != null
+                && "https".equalsIgnoreCase(scheme)
+                && APP_HOST.equalsIgnoreCase(host);
+    }
+
+    /**
+     * Sirve un archivo de assets/www con su tipo MIME. Los archivos se abren
+     * directamente desde la APK: no hay red, servidor ni computadora de por medio.
+     */
+    private WebResourceResponse serveAsset(Uri uri) {
+        String path = uri.getPath();
+        if (path == null || path.isEmpty() || "/".equals(path)) path = "/index.html";
+        while (path.startsWith("/")) path = path.substring(1);
+
+        // Seguridad: nada de rutas relativas que intenten salir de assets/www.
+        String[] parts = path.split("/");
+        for (String part : parts) {
+            if (part.isEmpty() || ".".equals(part) || "..".equals(part) || part.indexOf('\\') >= 0) {
+                return notFound();
+            }
+        }
+
+        String assetPath = ASSET_ROOT + "/" + path;
+        AssetManager assets = getAssets();
+        InputStream stream;
+        try {
+            stream = assets.open(assetPath, AssetManager.ACCESS_STREAMING);
+        } catch (IOException missing) {
+            return notFound();
+        }
+
+        String mime = mimeTypeFor(path);
+        String encoding = isTextMime(mime) ? "utf-8" : null;
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-cache");
+        headers.put("X-Content-Type-Options", "nosniff");
+        return new WebResourceResponse(mime, encoding, 200, "OK", headers, stream);
+    }
+
+    private WebResourceResponse notFound() {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        InputStream empty = new ByteArrayInputStream("No encontrado".getBytes(StandardCharsets.UTF_8));
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, empty);
+    }
+
+    private static String mimeTypeFor(String path) {
+        String lower = path.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".html") || lower.endsWith(".htm")) return "text/html";
+        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return "application/javascript";
+        if (lower.endsWith(".css")) return "text/css";
+        if (lower.endsWith(".json")) return "application/json";
+        if (lower.endsWith(".svg")) return "image/svg+xml";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".gif")) return "image/gif";
+        if (lower.endsWith(".ico")) return "image/x-icon";
+        if (lower.endsWith(".woff2")) return "font/woff2";
+        if (lower.endsWith(".woff")) return "font/woff";
+        if (lower.endsWith(".ttf")) return "font/ttf";
+        if (lower.endsWith(".txt")) return "text/plain";
+        if (lower.endsWith(".webmanifest")) return "application/manifest+json";
+        return "application/octet-stream";
+    }
+
+    private static boolean isTextMime(String mime) {
+        return mime.startsWith("text/")
+                || mime.equals("application/javascript")
+                || mime.equals("application/json")
+                || mime.equals("image/svg+xml")
+                || mime.equals("application/manifest+json");
+    }
+
     private boolean handleUri(Uri uri) {
         if (uri == null) return false;
         String scheme = uri.getScheme();
-        if (scheme != null) {
-            scheme = scheme.toLowerCase();
-            if (scheme.equals("about")
-                    || scheme.equals("data")
-                    || scheme.equals("blob")
-                    || scheme.equals("javascript")) {
-                return false;
-            }
+        if (scheme == null) return true;
+        scheme = scheme.toLowerCase(Locale.ROOT);
+        if (scheme.equals("about")
+                || scheme.equals("data")
+                || scheme.equals("blob")
+                || scheme.equals("javascript")) {
+            return false;
         }
-        if (isInternalUri(uri)) return false;
+        if (isAppUri(uri)) return false;
         openExternal(uri);
         return true;
-    }
-
-    private boolean isInternalUri(Uri uri) {
-        String scheme = uri.getScheme();
-        if (scheme == null) return true;
-        scheme = scheme.toLowerCase();
-        if (!scheme.equals("http") && !scheme.equals("https")) return false;
-        Uri base = Uri.parse(serverUrl);
-        String host = uri.getHost();
-        if (host == null || base.getHost() == null) return false;
-        return host.equalsIgnoreCase(base.getHost())
-                && effectivePort(uri) == effectivePort(base);
-    }
-
-    private static int effectivePort(Uri uri) {
-        int port = uri.getPort();
-        if (port != -1) return port;
-        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     private void openExternal(Uri uri) {
@@ -221,7 +290,7 @@ public class MainActivity extends Activity {
                         ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(this);
-        title.setText("No se pudo conectar con Toledot");
+        title.setText("No se pudo abrir Toledot");
         title.setTextColor(getColor(R.color.text_primary));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
         title.setTypeface(Typeface.create("serif", Typeface.BOLD));
@@ -229,9 +298,9 @@ public class MainActivity extends Activity {
 
         TextView help = new TextView(this);
         help.setText(
-                "Comprueba que Toledot esté encendido en la computadora y que este teléfono "
-                        + "esté conectado a la misma red Wi-Fi. Si cambió la dirección IP de tu "
-                        + "equipo, escríbela aquí abajo y pulsa «Guardar y reintentar».");
+                "La aplicación se guarda completa dentro de este teléfono y no necesita "
+                        + "conexión. Pulsa «Reintentar»; si el problema continúa, cierra la "
+                        + "aplicación por completo y vuelve a abrirla.");
         help.setTextColor(getColor(R.color.text_muted));
         help.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         help.setLineSpacing(dp(3), 1f);
@@ -241,33 +310,8 @@ public class MainActivity extends Activity {
         helpParams.topMargin = dp(12);
         box.addView(help, helpParams);
 
-        TextView label = new TextView(this);
-        label.setText("Dirección del servidor");
-        label.setTextColor(getColor(R.color.brand));
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams labelParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        labelParams.topMargin = dp(28);
-        box.addView(label, labelParams);
-
-        serverInput = new EditText(this);
-        serverInput.setHint("http://192.168.1.10:3000");
-        serverInput.setInputType(
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        serverInput.setSingleLine(true);
-        serverInput.setTextColor(getColor(R.color.text_primary));
-        serverInput.setHintTextColor(getColor(R.color.text_muted));
-        serverInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        LinearLayout.LayoutParams inputParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        inputParams.topMargin = dp(6);
-        box.addView(serverInput, inputParams);
-
         Button retry = new Button(this);
-        retry.setText("Guardar y reintentar");
+        retry.setText("Reintentar");
         retry.setAllCaps(false);
         retry.setTextColor(Color.WHITE);
         retry.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
@@ -283,28 +327,7 @@ public class MainActivity extends Activity {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        applyServerFromInput();
-                    }
-                });
-
-        Button reload = new Button(this);
-        reload.setText("Recargar");
-        reload.setAllCaps(false);
-        reload.setTextColor(getColor(R.color.brand));
-        reload.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        reload.setTypeface(Typeface.DEFAULT_BOLD);
-        reload.setBackground(roundedBackground(getColor(R.color.brand_soft), 12));
-        reload.setPadding(dp(16), dp(12), dp(16), dp(12));
-        LinearLayout.LayoutParams reloadParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        reloadParams.topMargin = dp(10);
-        box.addView(reload, reloadParams);
-        reload.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        loadServerHome();
+                        loadAppHome();
                     }
                 });
 
@@ -320,34 +343,12 @@ public class MainActivity extends Activity {
         return scroll;
     }
 
-    private void applyServerFromInput() {
-        String cleaned = cleanServerUrl(serverInput.getText().toString());
-        if (cleaned == null) {
-            Toast.makeText(
-                            this,
-                            "Escribe una dirección válida, por ejemplo http://192.168.1.10:3000",
-                            Toast.LENGTH_LONG)
-                    .show();
-            return;
-        }
-        saveServerUrl(cleaned);
-        loadServerHome();
-    }
-
-    private void saveServerUrl(String url) {
-        serverUrl = url;
-        prefs.edit().putString(KEY_SERVER_URL, serverUrl).apply();
-        if (serverInput != null) serverInput.setText(serverUrl);
-    }
-
-    private void loadServerHome() {
+    private void loadAppHome() {
         showWebView();
-        String target = serverUrl.endsWith("/") ? serverUrl : serverUrl + "/";
-        webView.loadUrl(target);
+        webView.loadUrl(APP_START_URL);
     }
 
     private void showError(String detail) {
-        if (serverInput != null) serverInput.setText(serverUrl);
         if (errorDetail != null) {
             errorDetail.setText(
                     detail == null || detail.trim().isEmpty()
@@ -369,9 +370,7 @@ public class MainActivity extends Activity {
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         menu.add(Menu.NONE, MENU_HOME, 1, "Ir al inicio")
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_SERVER, 2, "Cambiar servidor…")
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_BROWSER, 3, "Abrir en el navegador")
+        menu.add(Menu.NONE, MENU_ABOUT, 2, "Acerca de Toledot")
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         return true;
     }
@@ -381,105 +380,34 @@ public class MainActivity extends Activity {
         switch (item.getItemId()) {
             case MENU_RELOAD:
                 if (errorView != null && errorView.getVisibility() == View.VISIBLE) {
-                    loadServerHome();
+                    loadAppHome();
                 } else {
                     webView.reload();
                 }
                 return true;
             case MENU_HOME:
-                loadServerHome();
+                loadAppHome();
                 return true;
-            case MENU_SERVER:
-                showServerDialog();
-                return true;
-            case MENU_BROWSER:
-                String current = webView.getUrl();
-                openExternal(Uri.parse(current != null ? current : serverUrl + "/"));
+            case MENU_ABOUT:
+                showAboutDialog();
                 return true;
             default:
                 return super.onOptionsItemSelected(item);
         }
     }
 
-    private void showServerDialog() {
-        final EditText input = new EditText(this);
-        input.setInputType(
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setSingleLine(true);
-        input.setText(serverUrl);
-        input.setSelection(input.getText().length());
-        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-
-        FrameLayout wrap = new FrameLayout(this);
-        int pad = dp(20);
-        wrap.setPadding(pad, dp(4), pad, 0);
-        wrap.addView(
-                input,
-                new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final AlertDialog dialog =
-                new AlertDialog.Builder(this)
-                        .setTitle("Cambiar servidor")
-                        .setMessage(
-                                "Escribe la dirección donde está encendido Toledot en tu "
-                                        + "computadora (misma red Wi-Fi). Ejemplo: "
-                                        + "http://192.168.1.10:3000")
-                        .setView(wrap)
-                        .setPositiveButton("Guardar", null)
-                        .setNegativeButton("Cancelar", null)
-                        .create();
-        dialog.setOnShowListener(
-                new android.content.DialogInterface.OnShowListener() {
-                    @Override
-                    public void onShow(android.content.DialogInterface d) {
-                        if (dialog.getWindow() != null) {
-                            dialog.getWindow()
-                                    .setSoftInputMode(
-                                            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-                        }
-                        input.requestFocus();
-                        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                                .setOnClickListener(
-                                        new View.OnClickListener() {
-                                            @Override
-                                            public void onClick(View v) {
-                                                String cleaned =
-                                                        cleanServerUrl(input.getText().toString());
-                                                if (cleaned == null) {
-                                                    Toast.makeText(
-                                                                    MainActivity.this,
-                                                                    "Escribe una dirección válida, por ejemplo http://192.168.1.10:3000",
-                                                                    Toast.LENGTH_LONG)
-                                                            .show();
-                                                    return;
-                                                }
-                                                saveServerUrl(cleaned);
-                                                dialog.dismiss();
-                                                loadServerHome();
-                                            }
-                                        });
-                    }
-                });
-        dialog.show();
-    }
-
-    private static String cleanServerUrl(String raw) {
-        String value = raw == null ? "" : raw.trim();
-        if (value.isEmpty()) return null;
-        if (!value.matches("(?i)^[a-z][a-z0-9+.-]*://.*")) {
-            value = "http://" + value;
-        }
-        Uri uri = Uri.parse(value);
-        String scheme = uri.getScheme();
-        if (scheme == null) return null;
-        scheme = scheme.toLowerCase();
-        if (!scheme.equals("http") && !scheme.equals("https")) return null;
-        if (uri.getHost() == null || uri.getHost().isEmpty()) return null;
-        String authority = uri.getAuthority();
-        if (authority == null || authority.isEmpty()) return null;
-        return scheme + "://" + authority;
+    private void showAboutDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Toledot 1.1.0")
+                .setMessage(
+                        "Genealogías, cronología y texto bíblico RV-SDV funcionando sin conexión "
+                                + "dentro de este teléfono.\n\n"
+                                + "Tus favoritos, notas, colecciones y planes se guardan solo en "
+                                + "este dispositivo; no se envían a ningún servidor.\n\n"
+                                + "Texto bíblico: Reina-Valera 1909, edición Sonido de Vida "
+                                + "(RV-SDV), licencia CC BY 4.0.")
+                .setPositiveButton("Cerrar", null)
+                .show();
     }
 
     private GradientDrawable roundedBackground(int color, int radiusDp) {
@@ -508,7 +436,6 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (webView != null) webView.onPause();
-        CookieManager.getInstance().flush();
     }
 
     @Override

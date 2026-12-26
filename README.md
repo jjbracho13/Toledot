@@ -198,24 +198,29 @@ sudo docker compose up -d --build app
 
 ---
 
-## Aplicación Android (APK)
+## Aplicación Android (APK) autónoma
 
-La carpeta `android/` contiene un contenedor nativo mínimo (WebView + Java, sin Gradle ni dependencias externas) que abre Toledot a pantalla completa en el teléfono. La APK firmada se genera con:
+La carpeta `android/` contiene una app nativa mínima (WebView + Java, sin Gradle ni dependencias externas) que **lleva Toledot completa dentro de la APK**: interfaz, 541 personajes, linajes, cronología, lugares (mapa esquemático), planes de estudio, buscador y los 31.092 versículos de la Biblia RV-SDV. Funciona **sin la computadora, sin servidor y sin conexión a Internet**, y no solicita permisos de red.
 
 ```bash
 ./android/build-apk.sh
-# Salida por defecto: dist/Toledot-1.0.0.apk
+# 1) compila la app web offline (offline/ → android/app/src/main/assets/www)
+# 2) empaqueta, alinea y firma la APK
+# Salida por defecto: dist/Toledot-1.1.0.apk
 ```
 
-- **Requisitos del teléfono**: Android 7.0 o superior (API 24), misma red Wi-Fi que la computadora y el servidor Toledot encendido (`sudo docker compose up -d`).
-- **Instalación**: copia `dist/Toledot-1.0.0.apk` al teléfono (cable USB, Bluetooth o carpeta de descargas), ábrela y acepta la instalación de aplicaciones desconocidas. Aparece como **Toledot** con su propio icono.
-- **Servidor**: por defecto abre `http://192.168.100.22:3000`. Si la IP de la computadora cambia, la pantalla de error permite escribir la nueva dirección y pulsar «Guardar y reintentar»; también está en el menú `⋮` → «Cambiar servidor…», junto a «Recargar», «Ir al inicio» y «Abrir en el navegador».
-- **Compilación**: requiere el SDK de Android (`platforms/android-35`, `build-tools/35.0.0`) y un JDK. El script busca el SDK en `ANDROID_HOME`, `~/Android/Sdk` o `/tmp/opencode/android-sdk`. También acepta `VERSION_NAME` y `VERSION_CODE`:
+- **Requisitos del teléfono**: Android 7.0 o superior (API 24). No necesita Wi-Fi ni el servidor encendido.
+- **Instalación**: copia `dist/Toledot-1.1.0.apk` al teléfono (cable USB, Bluetooth o carpeta de descargas), ábrela y acepta la instalación de aplicaciones desconocidas. Aparece como **Toledot** con su propio icono. Si tenías la 1.0.0 instalada, la 1.1.0 se instala encima y conserva la misma firma.
+- **Contenido**: la app sirve sus archivos locales desde `https://appassets.androidplatform.net` mediante `shouldInterceptRequest`, leyendo `assets/www` (incluido `data/bible.json`) sin salir del teléfono.
+- **Mi espacio en el teléfono**: favoritos, notas, colecciones, progreso de planes e historial de búsquedas se guardan solo en el almacenamiento local del dispositivo (sin cuentas ni servidor). Desde «Mi espacio → Copia de seguridad» se pueden exportar y restaurar como JSON.
+- **Buscador**: referencias bíblicas («Juan 3:16», «Génesis 5»), palabras y frases con corrección de erratas, y personajes con filtros; réplica offline de la búsqueda web.
+- **Menú de la app**: `⋮` → «Recargar», «Ir al inicio» y «Acerca de Toledot».
+- **Compilación**: requiere Node.js (para `npm run android:web`), el SDK de Android (`platforms/android-35`, `build-tools/35.0.0`) y un JDK. El script busca el SDK en `ANDROID_HOME`, `~/Android/Sdk` o `/tmp/opencode/android-sdk`. También acepta `VERSION_NAME` y `VERSION_CODE`:
   ```bash
-  VERSION_NAME=1.0.1 VERSION_CODE=2 ./android/build-apk.sh
+  VERSION_NAME=1.2.0 VERSION_CODE=3 ./android/build-apk.sh
   ```
+- **App web offline**: `npm run android:web` ejecuta `scripts/build-android-web.ts` (descomprime `rv-sdv.json.gz` a `offline/public/data/bible.json`) y compila la SPA React/Vite de `offline/` en `android/app/src/main/assets/www`. Usa rutas con hash (`#/biblia/juan/3`, `#/persona/david`, `#/buscar?q=...`), reutiliza componentes de `src/` y no hace ninguna petición externa.
 - **Firma**: la primera compilación crea `android/keystore/toledot-release.p12` y `keystore.properties` (ignorados por Git). Conserva esa carpeta: Android exige la misma clave para actualizar una APK ya instalada; si se pierde, habrá que desinstalar antes de instalar la nueva.
-- La APK es un envoltorio de la aplicación web: el contenido y las funciones siguen viviendo en el servidor Toledot, por lo que necesita conexión con él.
 
 ---
 
@@ -240,6 +245,8 @@ La carpeta `android/` contiene un contenedor nativo mínimo (WebView + Java, sin
 | `npm run db:backup` | Copia de seguridad comprimida en `backups/` |
 | `npm run db:restore -- backups/archivo.sql.gz` | Restaura una copia de seguridad |
 | `npm run pwa:index` | Regenera `public/offline-people.json` |
+| `npm run android:data` | Descomprime la Biblia RV-SDV para la app Android (`offline/public/data/bible.json`) |
+| `npm run android:web` | Compila la SPA offline de `offline/` en `android/app/src/main/assets/www` |
 
 ### Copias de seguridad
 
@@ -351,9 +358,18 @@ src/
 │   ├── seed.ts               # Sembrado, validación y propagación de años
 │   ├── validate-data.ts      # Validador permanente del dataset
 │   └── build-offline-index.ts# Índice offline de personajes
+offline/                      # App Android autónoma (SPA React/Vite con rutas hash)
+├── index.html                # Punto de entrada de la SPA
+├── vite.config.ts            # Alias a src/ y salida a android/app/src/main/assets/www
+└── src/
+    ├── lib/                  # Router hash, datos en memoria, Biblia, búsqueda, localStorage
+    ├── components/           # Shell, favoritos, notas, filtros, historial local
+    ├── pages/                # Inicio, Biblia, buscar, personajes, ficha, linajes…
+    └── shims/                # Sustitutos de next/link, next/navigation y enlaces bíblicos
 scripts/
 ├── backup.sh                 # Copia de seguridad PostgreSQL
-└── restore.sh                # Restauración
+├── restore.sh                # Restauración
+└── build-android-web.ts      # Genera offline/public/data/bible.json desde rv-sdv.json.gz
 e2e/                          # Pruebas Playwright
 drizzle/                      # Migraciones SQL
 .github/workflows/ci.yml      # Integración continua

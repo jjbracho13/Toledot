@@ -1,0 +1,33 @@
+@import "../../src/app/globals.css";
+
+@source "../../src";
+@source "../src";
+
+/* Ajustes propios de la aplicación offline (móvil / WebView). */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+.toledot-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.toledot-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.map-marker:focus-visible circle {
+  outline: none;
+  stroke-width: 3;
+}

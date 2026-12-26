@@ -21,7 +21,9 @@
     "test:e2e": "playwright test",
     "verify": "npm run typecheck && npm run data:validate && npm run test",
     "prebuild": "npm run pwa:index",
-    "pwa:index": "tsx src/scripts/build-offline-index.ts"
+    "pwa:index": "tsx src/scripts/build-offline-index.ts",
+    "android:data": "tsx scripts/build-android-web.ts",
+    "android:web": "npm run android:data && vite build --config offline/vite.config.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

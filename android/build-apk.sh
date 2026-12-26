@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# Construye la APK de Toledot para Android sin Gradle ni dependencias externas:
-# solo el SDK de Android (aapt2, d8, zipalign, apksigner) y un JDK.
+# Construye la APK autónoma de Toledot para Android sin Gradle ni dependencias
+# externas: solo el SDK de Android (aapt2, d8, zipalign, apksigner) y un JDK.
+# Antes de empaquetar compila la app web offline (interfaz + Biblia RV-SDV) en
+# app/src/main/assets/www, de modo que la APK funciona sin computadora ni red.
 #
 # Uso:
 #   ./android/build-apk.sh [ruta-de-salida.apk]
 #
 # Variables opcionales:
 #   ANDROID_HOME   directorio del SDK de Android (platforms/android-35 y build-tools/35.0.0)
-#   VERSION_NAME   versión visible de la app (por defecto 1.0.0)
-#   VERSION_CODE   código de versión entero (por defecto 1)
+#   VERSION_NAME   versión visible de la app (por defecto 1.1.0)
+#   VERSION_CODE   código de versión entero (por defecto 2)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAIN="$ROOT/app/src/main"
 BUILD="$ROOT/build"
-VERSION_NAME="${VERSION_NAME:-1.0.0}"
-VERSION_CODE="${VERSION_CODE:-1}"
+VERSION_NAME="${VERSION_NAME:-1.1.0}"
+VERSION_CODE="${VERSION_CODE:-2}"
 OUTPUT="${1:-$ROOT/../dist/Toledot-${VERSION_NAME}.apk}"
 OUTPUT="$(realpath -m "$OUTPUT")"
 
@@ -96,18 +98,26 @@ if [[ ! -f "$STORE_FILE" ]]; then
   exit 1
 fi
 
+echo "1/7 Construyendo la app web offline (interfaz + datos bíblicos)…"
+(cd "$ROOT/.." && npm run android:web)
+if [[ ! -f "$MAIN/assets/www/index.html" || ! -f "$MAIN/assets/www/data/bible.json" ]]; then
+  echo "La app web offline no se generó en $MAIN/assets/www." >&2
+  exit 1
+fi
+
 rm -rf "$BUILD"
 mkdir -p "$BUILD/compiled" "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/apk" "$(dirname "$OUTPUT")"
 
-echo "1/6 Compilando recursos…"
+echo "2/7 Compilando recursos…"
 "$BUILD_TOOLS/aapt2" compile --dir "$MAIN/res" -o "$BUILD/compiled/res.zip"
 
-echo "2/6 Enlazando manifiesto y recursos…"
+echo "3/7 Enlazando manifiesto, recursos y app web empaquetada…"
 "$BUILD_TOOLS/aapt2" link \
   -o "$BUILD/apk/base-unsigned.apk" \
   -I "$ANDROID_JAR" \
   --manifest "$MAIN/AndroidManifest.xml" \
   -R "$BUILD/compiled/res.zip" \
+  -A "$MAIN/assets" \
   --java "$BUILD/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
@@ -115,20 +125,20 @@ echo "2/6 Enlazando manifiesto y recursos…"
   --version-name "$VERSION_NAME" \
   --auto-add-overlay
 
-echo "3/6 Compilando Java…"
+echo "4/7 Compilando Java…"
 javac --release 8 -Xlint:-options -cp "$ANDROID_JAR" -d "$BUILD/classes" \
   $(find "$MAIN/java" "$BUILD/gen" -name '*.java')
 
-echo "4/6 Convirtiendo a DEX…"
+echo "5/7 Convirtiendo a DEX…"
 "$BUILD_TOOLS/d8" --lib "$ANDROID_JAR" --min-api 24 --output "$BUILD/dex" \
   $(find "$BUILD/classes" -name '*.class')
 
-echo "5/6 Empaquetando y alineando…"
+echo "6/7 Empaquetando y alineando…"
 cp "$BUILD/apk/base-unsigned.apk" "$BUILD/apk/unaligned.apk"
 (cd "$BUILD/dex" && zip -q -j "$BUILD/apk/unaligned.apk" classes.dex)
 "$BUILD_TOOLS/zipalign" -f -p 4 "$BUILD/apk/unaligned.apk" "$BUILD/apk/aligned.apk"
 
-echo "6/6 Firmando APK…"
+echo "7/7 Firmando APK…"
 "$BUILD_TOOLS/apksigner" sign \
   --ks "$STORE_FILE" \
   --ks-type PKCS12 \
