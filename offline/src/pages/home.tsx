@@ -114,11 +114,11 @@ export function HomePage() {
               <ScrollText className="size-4" />
               Desde Adán hasta Jesús
             </p>
-            <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+            <h1 className="mt-3 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-4xl lg:text-5xl">
               Toda la genealogía de la Biblia,{" "}
               <span className="text-accent">en tu teléfono.</span>
             </h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted md:text-lg">
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted md:text-base">
               Explora {peopleRows.length} personajes, sus padres, hijos, cónyuges y descendencia.
               Consulta edades, años de vida, linajes completos, la Biblia entera y cada cita que
               respalda cada dato. <strong className="font-semibold text-fg">Sin conexión y sin computadora.</strong>
@@ -135,7 +135,7 @@ export function HomePage() {
                     <span className="text-accent/80">{item.icon}</span>
                     {item.label}
                   </dt>
-                  <dd className="mt-0.5 font-display text-2xl font-semibold tabular-nums">
+                  <dd className="mt-0.5 font-display text-xl font-semibold tabular-nums">
                     {item.value.toLocaleString("es-ES")}
                   </dd>
                 </div>
@@ -168,11 +168,11 @@ export function HomePage() {
 
                   <div className="mt-5 flex items-end justify-between gap-4">
                     <div>
-                      <p className="font-display text-3xl font-semibold">{methuselah.name}</p>
+                      <p className="font-display text-2xl font-semibold">{methuselah.name}</p>
                       <p className="mt-1 text-sm text-muted">{methuselah.title}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-display text-5xl font-semibold leading-none text-accent">
+                      <p className="font-display text-4xl font-semibold leading-none text-accent">
                         {methuselah.ageAtDeath}
                       </p>
                       <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
@@ -392,7 +392,7 @@ export function HomePage() {
           <div className="relative grid items-center gap-6 md:grid-cols-[1.35fr_0.65fr]">
             <div>
               <p className="ornament">Tu espacio de estudio</p>
-              <h2 className="mt-3 font-display text-2xl font-semibold md:text-3xl">
+              <h2 className="mt-3 font-display text-xl font-semibold md:text-2xl">
                 Guarda personajes, escribe notas y vuelve a tus hallazgos.
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted md:text-base">

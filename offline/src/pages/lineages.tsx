@@ -39,7 +39,7 @@ export function LineagesPage() {
                   <span className="text-xs text-muted">{people.length} eslabones</span>
                 </div>
 
-                <h2 className="mt-3 font-display text-2xl font-semibold group-hover:text-accent">
+                <h2 className="mt-3 font-display text-xl font-semibold group-hover:text-accent">
                   {lineage.name}
                 </h2>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">

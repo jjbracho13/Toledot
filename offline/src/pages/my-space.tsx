@@ -203,7 +203,7 @@ function FavoritesSection({ favorites }: { favorites: string[] }) {
 
   return (
     <div>
-      <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
+      <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
         <Heart className="size-5 text-brick" />
         Tus personajes favoritos
       </h2>
@@ -253,7 +253,7 @@ function NotesSection({ notes }: { notes: LocalNote[] }) {
 
   return (
     <div>
-      <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
+      <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
         <NotebookPen className="size-5 text-accent" />
         Tus notas
       </h2>
@@ -328,7 +328,7 @@ function CollectionsSection() {
 
   return (
     <div>
-      <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
+      <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
         <FolderHeart className="size-5 text-accent" />
         Tus colecciones
       </h2>
@@ -545,7 +545,7 @@ function PlansSection() {
 
   return (
     <div>
-      <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
+      <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
         <GraduationCap className="size-5 text-accent" />
         Tus planes de estudio
       </h2>
@@ -612,7 +612,7 @@ function HistorySection({ history }: { history: SearchHistoryEntry[] }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
+          <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
             <History className="size-5 text-accent" />
             Historial de búsquedas
           </h2>
@@ -787,7 +787,7 @@ function BackupSection() {
 
   return (
     <div>
-      <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
+      <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
         <Download className="size-5 text-accent" />
         Copia de seguridad
       </h2>

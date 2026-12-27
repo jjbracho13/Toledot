@@ -15,8 +15,8 @@ export function PersonAvatar({
   const sizes = {
     sm: "size-8 text-sm",
     md: "size-10 text-base",
-    lg: "size-14 text-xl",
-    xl: "size-20 text-3xl",
+    lg: "size-12 text-lg",
+    xl: "size-16 text-2xl",
   };
   const tones =
     gender === "female"
@@ -61,11 +61,11 @@ export function SectionHeading({
             {eyebrow}
           </p>
         )}
-        <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-tight md:text-3xl">
+        <h2 className="mt-1.5 font-display text-xl font-semibold tracking-tight md:text-2xl">
           {title}
         </h2>
         {description && (
-          <p className="mt-2 text-sm leading-relaxed text-muted md:text-base">{description}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted md:text-[15px]">{description}</p>
         )}
       </div>
       {action}
@@ -88,11 +88,11 @@ export function PageHeader({
     <div className="border-b border-line/70 bg-surface/40">
       <div className="container-page py-10 md:py-14">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
-        <h1 className="mt-2 max-w-3xl font-display text-3xl font-semibold tracking-tight text-balance md:text-5xl">
+        <h1 className="mt-2 max-w-3xl font-display text-2xl font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted md:text-lg">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted md:text-base">
             {description}
           </p>
         )}
@@ -119,7 +119,7 @@ export function Stat({
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
         {icon && <span className="text-accent/80">{icon}</span>}
       </div>
-      <p className="mt-2 font-display text-2xl font-semibold tabular-nums md:text-3xl">{value}</p>
+      <p className="mt-2 font-display text-xl font-semibold tabular-nums md:text-2xl">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   );

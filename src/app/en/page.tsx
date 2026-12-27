@@ -38,7 +38,7 @@ export default function EnglishLandingPage() {
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-accent">
             {t.hero.eyebrow}
           </p>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-5xl">
+          <h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-4xl">
             {t.hero.title}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted md:text-lg">

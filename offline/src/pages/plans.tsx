@@ -45,7 +45,7 @@ export function PlansPage() {
                   </Tag>
                   <span className="text-xs text-muted">{plan.days} días</span>
                 </div>
-                <h2 className="mt-3 font-display text-2xl font-semibold leading-tight group-hover:text-accent">
+                <h2 className="mt-3 font-display text-xl font-semibold leading-tight group-hover:text-accent">
                   {plan.name}
                 </h2>
                 <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">

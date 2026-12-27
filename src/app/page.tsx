@@ -115,11 +115,11 @@ export default async function HomePage() {
               <ScrollText className="size-4" />
               Desde Adán hasta Jesús
             </p>
-            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-4xl lg:text-5xl">
               Toda la genealogía de la Biblia,{" "}
               <span className="text-accent">en un solo lugar.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted md:text-lg">
+            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-muted md:text-base">
               Explora {stats.counts.people} personajes, sus padres, hijos, cónyuges y
               descendencia. Consulta edades, años de vida, linajes completos y cada
               cita bíblica que lo respalda.
@@ -165,13 +165,13 @@ export default async function HomePage() {
 
                   <div className="mt-5 flex items-end justify-between gap-4">
                     <div>
-                      <p className="font-display text-3xl font-semibold">
+                      <p className="font-display text-2xl font-semibold">
                         {methuselah.person.name}
                       </p>
                       <p className="mt-1 text-sm text-muted">{methuselah.person.title}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-display text-5xl font-semibold leading-none text-accent">
+                      <p className="font-display text-4xl font-semibold leading-none text-accent">
                         {methuselah.person.ageAtDeath}
                       </p>
                       <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
@@ -403,7 +403,7 @@ export default async function HomePage() {
           <div className="relative grid items-center gap-8 md:grid-cols-[1.3fr_0.7fr]">
             <div>
               <p className="ornament">Tu espacio de estudio</p>
-              <h2 className="mt-3 font-display text-2xl font-semibold md:text-3xl">
+              <h2 className="mt-3 font-display text-xl font-semibold md:text-2xl">
                 Guarda personajes, escribe notas y vuelve a tus hallazgos.
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted md:text-base">
@@ -469,7 +469,7 @@ export default async function HomePage() {
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
               Ejemplo de ficha
             </p>
-            <h2 className="mt-1 font-display text-2xl font-semibold">
+            <h2 className="mt-1 font-display text-xl font-semibold">
               La ascendencia de {methuselah.person.name}
             </h2>
             <p className="mt-1 text-sm text-muted">

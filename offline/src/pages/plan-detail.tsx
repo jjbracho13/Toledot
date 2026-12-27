@@ -74,7 +74,7 @@ export function PlanDetailPage({ slug }: { slug: string }) {
                     <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
                       Día {index + 1} · {step.focus}
                     </p>
-                    <h2 className="mt-1 font-display text-2xl font-semibold">{step.title}</h2>
+                    <h2 className="mt-1 font-display text-xl font-semibold">{step.title}</h2>
                   </div>
                   <button
                     type="button"

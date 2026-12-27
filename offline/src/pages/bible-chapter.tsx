@@ -78,7 +78,7 @@ export function BibleChapterPage({
                 {book.testament === "AT" ? "Antiguo Testamento" : "Nuevo Testamento"} · Libro{" "}
                 {book.order} de {books.length}
               </p>
-              <h1 className="mt-1.5 font-display text-4xl font-semibold tracking-tight md:text-5xl">
+              <h1 className="mt-1.5 font-display text-3xl font-semibold tracking-tight md:text-4xl">
                 {book.name} <span className="text-accent">{chapter}</span>
               </h1>
               <p className="mt-2 text-sm text-muted">

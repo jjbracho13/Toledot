@@ -219,7 +219,7 @@ export function PlacesPage({ query }: { query: URLSearchParams }) {
             <article key={place.id} id={`lugar-${place.id}`} className="card min-w-0 scroll-mt-24 p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-2xl font-semibold">{place.name}</h2>
+                  <h2 className="font-display text-xl font-semibold">{place.name}</h2>
                   {place.altNames && place.altNames.length > 0 && (
                     <p className="mt-0.5 text-xs text-muted">También: {place.altNames.join(" · ")}</p>
                   )}

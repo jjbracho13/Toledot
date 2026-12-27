@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "../lib/router";
 import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL } from "@/lib/bible-meta";
+import { BackButton } from "@/components/back-button";
+import { ElegantCursor } from "@/components/elegant-cursor";
 
 export type NavItem = { href: string; label: string };
 
@@ -257,6 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/85 backdrop-blur-xl">
         <div className="container-page flex h-16 items-center gap-2 sm:gap-4">
+          <BackButton />
           <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Toledot, inicio">
             <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent shadow-sm transition group-hover:border-accent/50 sm:size-9">
               <TreeMark className="size-5" />
@@ -326,6 +329,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main id="contenido-principal" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
+
+      <ElegantCursor />
 
       <footer className="border-t border-line/70 bg-surface/40">
         <div className="container-page grid gap-8 py-10 md:grid-cols-[1.2fr_0.8fr_0.8fr]">
@@ -484,7 +489,7 @@ export function FatalError({ message, onRetry }: { message: string; onRetry: () 
         <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-brick/10 text-brick">
           <Scroll className="size-6" />
         </div>
-        <h1 className="mt-4 font-display text-2xl font-semibold">No se pudo cargar la aplicación</h1>
+        <h1 className="mt-4 font-display text-xl font-semibold">No se pudo cargar la aplicación</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Ocurrió un problema al leer los datos incluidos en Toledot. Vuelve a intentarlo; si
           persiste, reinstala la aplicación.
@@ -507,7 +512,7 @@ export function NotFound({ title = "No encontramos esta página", description = 
     <div className="container-page py-16">
       <div className="card mx-auto max-w-lg p-8 text-center">
         <p className="font-display text-6xl font-semibold text-accent/70">404</p>
-        <h1 className="mt-3 font-display text-2xl font-semibold">{title}</h1>
+        <h1 className="mt-3 font-display text-xl font-semibold">{title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link href="/" className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white">

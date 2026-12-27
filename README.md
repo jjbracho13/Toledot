@@ -206,18 +206,19 @@ La carpeta `android/` contiene una app nativa mínima (WebView + Java, sin Gradl
 ./android/build-apk.sh
 # 1) compila la app web offline (offline/ → android/app/src/main/assets/www)
 # 2) empaqueta, alinea y firma la APK
-# Salida por defecto: dist/Toledot-1.1.0.apk
+# Salida por defecto: dist/Toledot-1.2.0.apk
 ```
 
 - **Requisitos del teléfono**: Android 7.0 o superior (API 24). No necesita Wi-Fi ni el servidor encendido.
-- **Instalación**: copia `dist/Toledot-1.1.0.apk` al teléfono (cable USB, Bluetooth o carpeta de descargas), ábrela y acepta la instalación de aplicaciones desconocidas. Aparece como **Toledot** con su propio icono. Si tenías la 1.0.0 instalada, la 1.1.0 se instala encima y conserva la misma firma.
+- **Instalación**: copia `dist/Toledot-1.2.0.apk` al teléfono (cable USB, Bluetooth o carpeta de descargas), ábrela y acepta la instalación de aplicaciones desconocidas. Aparece como **Toledot** con su propio icono. Si tenías la 1.0.0 o la 1.1.0 instalada, la 1.2.0 se instala encima y conserva la misma firma.
 - **Contenido**: la app sirve sus archivos locales desde `https://appassets.androidplatform.net` mediante `shouldInterceptRequest`, leyendo `assets/www` (incluido `data/bible.json`) sin salir del teléfono.
 - **Mi espacio en el teléfono**: favoritos, notas, colecciones, progreso de planes e historial de búsquedas se guardan solo en el almacenamiento local del dispositivo (sin cuentas ni servidor). Desde «Mi espacio → Copia de seguridad» se pueden exportar y restaurar como JSON.
 - **Buscador**: referencias bíblicas («Juan 3:16», «Génesis 5»), palabras y frases con corrección de erratas, y personajes con filtros; réplica offline de la búsqueda web.
 - **Menú de la app**: `⋮` → «Recargar», «Ir al inicio» y «Acerca de Toledot».
+- **Navegación y lectura (1.2.0)**: botón «Volver» en la cabecera de todas las pantallas (también en la web), tarjetas de personajes y títulos con tipografía más compacta, y un halo sutil que sigue al cursor en equipos con ratón.
 - **Compilación**: requiere Node.js (para `npm run android:web`), el SDK de Android (`platforms/android-35`, `build-tools/35.0.0`) y un JDK. El script busca el SDK en `ANDROID_HOME`, `~/Android/Sdk` o `/tmp/opencode/android-sdk`. También acepta `VERSION_NAME` y `VERSION_CODE`:
   ```bash
-  VERSION_NAME=1.2.0 VERSION_CODE=3 ./android/build-apk.sh
+  VERSION_NAME=1.3.0 VERSION_CODE=4 ./android/build-apk.sh
   ```
 - **App web offline**: `npm run android:web` ejecuta `scripts/build-android-web.ts` (descomprime `rv-sdv.json.gz` a `offline/public/data/bible.json`) y compila la SPA React/Vite de `offline/` en `android/app/src/main/assets/www`. Usa rutas con hash (`#/biblia/juan/3`, `#/persona/david`, `#/buscar?q=...`), reutiliza componentes de `src/` y no hace ninguna petición externa.
 - **Firma**: la primera compilación crea `android/keystore/toledot-release.p12` y `keystore.properties` (ignorados por Git). Conserva esa carpeta: Android exige la misma clave para actualizar una APK ya instalada; si se pierde, habrá que desinstalar antes de instalar la nueva.

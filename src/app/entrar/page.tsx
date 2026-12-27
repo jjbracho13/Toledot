@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
       <div className="grid items-center gap-10 md:grid-cols-2">
         <div className="hidden md:block">
           <p className="ornament">Tu estudio personal</p>
-          <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance">
+          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-balance">
             Vuelve a tus personajes, tus notas y tus hallazgos.
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-muted">

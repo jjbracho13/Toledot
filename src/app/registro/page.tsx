@@ -21,7 +21,7 @@ export default async function RegisterPage() {
       <div className="grid items-center gap-10 md:grid-cols-2">
         <div className="hidden md:block">
           <p className="ornament">Cuenta gratuita</p>
-          <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance">
+          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-balance">
             Convierte la genealogía en tu propio cuaderno de estudio.
           </h1>
           <ul className="mt-6 space-y-3 text-sm text-muted">

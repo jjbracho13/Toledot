@@ -6,6 +6,7 @@ import { SearchCommand } from "./search-command";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileNav } from "./mobile-nav";
 import { NavLinks } from "./nav-links";
+import { BackButton } from "./back-button";
 
 const navLinks = [
   { href: "/biblia", label: "Biblia" },
@@ -26,6 +27,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/80 backdrop-blur-xl">
       <div className="container-page flex h-16 items-center gap-2 sm:gap-4">
+        <BackButton />
         <Link
           href="/"
           className="group flex shrink-0 items-center gap-2 sm:gap-2.5"

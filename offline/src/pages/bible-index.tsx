@@ -83,7 +83,7 @@ export function BibleIndexPage() {
               <div key={group.testament}>
                 <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line/70 pb-3">
                   <div>
-                    <h2 className="font-display text-2xl font-semibold tracking-tight">
+                    <h2 className="font-display text-xl font-semibold tracking-tight">
                       {group.title}
                     </h2>
                     <p className="mt-1 text-sm text-muted">{group.description}</p>

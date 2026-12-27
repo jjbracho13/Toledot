@@ -239,7 +239,7 @@ export function StatsPage() {
                     <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
                       {item.testament === "AT" ? "Antiguo Testamento" : "Nuevo Testamento"}
                     </p>
-                    <p className="mt-1 font-display text-2xl font-semibold">{item.count}</p>
+                    <p className="mt-1 font-display text-xl font-semibold">{item.count}</p>
                   </div>
                 ))}
               </div>

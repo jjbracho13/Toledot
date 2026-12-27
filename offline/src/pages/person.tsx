@@ -94,7 +94,7 @@ export function PersonPage({ slug }: { slug: string }) {
                   </Tag>
                 )}
               </div>
-              <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight md:text-5xl">
+              <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight md:text-4xl">
                 {person.name}
               </h1>
               {person.altNames.length > 0 && (
@@ -102,7 +102,7 @@ export function PersonPage({ slug }: { slug: string }) {
                   También: {person.altNames.join(" · ")}
                 </p>
               )}
-              <p className="mt-2 text-base text-muted md:text-lg">
+              <p className="mt-2 text-[15px] text-muted md:text-base">
                 {person.title ?? "Personaje bíblico"}
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -153,7 +153,7 @@ export function PersonPage({ slug }: { slug: string }) {
         <div className="min-w-0 space-y-10">
           {person.description && (
             <section>
-              <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
+              <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
                 <BookOpen className="size-4.5 text-accent" />
                 Quién fue
               </h2>
