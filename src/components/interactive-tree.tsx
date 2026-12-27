@@ -147,29 +147,52 @@ export function InteractiveTree({
     [root, layout, ancestors],
   );
 
-  const fitView = useCallback(() => {
-    if (positioned.length === 0) return;
-    const xs = positioned.map((p) => p.x);
-    const ys = positioned.map((p) => p.y);
-    const minX = Math.min(...xs) - NODE_W / 2;
-    const maxX = Math.max(...xs) + NODE_W / 2;
-    const minY = Math.min(...ys) - NODE_H / 2;
-    const maxY = Math.max(...ys) + NODE_H / 2;
-    const width = Math.max(1, maxX - minX);
-    const heightRange = Math.max(1, maxY - minY);
-    const scale = Math.min(
-      (VIEW_W - 60) / width,
-      (VIEW_H - 60) / heightRange,
-      1.15,
-    );
-    const k = Math.max(0.28, Math.min(1.15, scale));
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    setView({ x: VIEW_W / 2 - cx * k, y: VIEW_H / 2 - cy * k, k });
-  }, [positioned]);
+  const fitView = useCallback(
+    (mode: "fit" | "readable" = "fit") => {
+      if (positioned.length === 0) return;
+      const xs = positioned.map((p) => p.x);
+      const ys = positioned.map((p) => p.y);
+      const minX = Math.min(...xs) - NODE_W / 2;
+      const maxX = Math.max(...xs) + NODE_W / 2;
+      const minY = Math.min(...ys) - NODE_H / 2;
+      const maxY = Math.max(...ys) + NODE_H / 2;
+      const width = Math.max(1, maxX - minX);
+      const heightRange = Math.max(1, maxY - minY);
+
+      // El SVG usa `slice`: la escala real en pantalla puede ser 1 (o mayor) y
+      // solo se ve una parte del lienzo de 900×540. Calculamos el área visible
+      // real para que «Ajustar» encaje de verdad y para que la vista inicial
+      // sea legible en el teléfono (sin nodos microscópicos).
+      const rect = svgRef.current?.getBoundingClientRect();
+      let visibleW = VIEW_W;
+      let visibleH = VIEW_H;
+      let cssScale = 1;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        cssScale = Math.max(rect.width / VIEW_W, rect.height / VIEW_H);
+        visibleW = rect.width / cssScale;
+        visibleH = rect.height / cssScale;
+      }
+
+      const pad = 36;
+      const fitScale = Math.min(
+        Math.max(1, visibleW - pad) / width,
+        Math.max(1, visibleH - pad) / heightRange,
+        1.15,
+      );
+      let k = Math.max(0.28, Math.min(1.15, fitScale));
+      if (mode === "readable" && cssScale > 0) {
+        const readableK = 120 / (NODE_W * cssScale);
+        k = Math.max(k, Math.min(3.2, readableK));
+      }
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      setView({ x: VIEW_W / 2 - cx * k, y: VIEW_H / 2 - cy * k, k });
+    },
+    [positioned],
+  );
 
   useEffect(() => {
-    fitView();
+    fitView("readable");
   }, [fitView]);
 
   // Rueda del ratón con listener nativo no pasivo para evitar el desplazamiento de la página.
@@ -293,7 +316,7 @@ export function InteractiveTree({
           </button>
           <button
             type="button"
-            onClick={fitView}
+            onClick={() => fitView("fit")}
             aria-label="Ajustar al espacio disponible"
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold text-muted transition hover:text-accent"
           >
@@ -311,6 +334,7 @@ export function InteractiveTree({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          preserveAspectRatio="xMidYMid slice"
           className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

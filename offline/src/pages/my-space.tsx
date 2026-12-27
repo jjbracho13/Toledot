@@ -43,6 +43,15 @@ import { PersonCard } from "@/components/person-card";
 
 type SectionId = "favoritos" | "notas" | "colecciones" | "planes" | "historial" | "datos";
 
+declare global {
+  interface Window {
+    /** Puente nativo de la APK Android para guardar copias de seguridad. */
+    ToledotAndroid?: {
+      exportBackup?: (filename: string, content: string) => void;
+    };
+  }
+}
+
 const SECTIONS: { id: SectionId; label: string; icon: React.ReactNode }[] = [
   { id: "favoritos", label: "Favoritos", icon: <Heart className="size-3.5" /> },
   { id: "notas", label: "Notas", icon: <NotebookPen className="size-3.5" /> },
@@ -707,12 +716,25 @@ function BackupSection() {
       exportedAt: new Date().toISOString(),
     };
     for (const key of Object.values(STORE_KEYS)) data[key] = readRaw(key) ?? EMPTY_VALUES[key];
+    const filename = `toledot-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    const json = JSON.stringify(data, null, 2);
+    if (window.ToledotAndroid?.exportBackup) {
+      try {
+        window.ToledotAndroid.exportBackup(filename, json);
+        setFailed(false);
+        setMessage("Elige dónde guardar la copia de seguridad en tu teléfono.");
+      } catch {
+        setFailed(true);
+        setMessage("No se pudo abrir el selector para guardar la copia de seguridad.");
+      }
+      return;
+    }
     try {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `toledot-copia-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = filename;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();

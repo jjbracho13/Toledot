@@ -17,6 +17,8 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -34,6 +36,7 @@ import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
@@ -56,9 +59,32 @@ public class MainActivity extends Activity {
     private static final int MENU_HOME = 2;
     private static final int MENU_ABOUT = 3;
 
+    private static final int REQ_EXPORT_BACKUP = 1001;
+    private static final int REQ_IMPORT_BACKUP = 1002;
+
     private WebView webView;
     private View errorView;
     private TextView errorDetail;
+    private String pendingExportContent;
+    private ValueCallback<Uri[]> fileChooserCallback;
+
+    /**
+     * Puente mínimo para que «Mi espacio → Copia de seguridad» use el selector
+     * nativo de archivos de Android al exportar (el WebView no descarga blob:).
+     * La importación usa el selector de archivos del WebChromeClient.
+     */
+    private final class BackupBridge {
+        @JavascriptInterface
+        public void exportBackup(final String filename, final String content) {
+            runOnUiThread(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            requestExportBackup(filename, content);
+                        }
+                    });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,6 +99,7 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         configureWebView();
+        webView.addJavascriptInterface(new BackupBridge(), "ToledotAndroid");
         root.addView(
                 webView,
                 new FrameLayout.LayoutParams(
@@ -119,7 +146,16 @@ public class MainActivity extends Activity {
         cookies.setAcceptThirdPartyCookies(webView, false);
 
         webView.setBackgroundColor(getColor(R.color.page_background));
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(
+                new WebChromeClient() {
+                    @Override
+                    public boolean onShowFileChooser(
+                            WebView view,
+                            ValueCallback<Uri[]> callback,
+                            FileChooserParams params) {
+                        return openImportPicker(callback);
+                    }
+                });
         webView.setWebViewClient(
                 new WebViewClient() {
                     @Override
@@ -272,6 +308,102 @@ public class MainActivity extends Activity {
                             "No hay ninguna aplicación para abrir este enlace.",
                             Toast.LENGTH_SHORT)
                     .show();
+        }
+    }
+
+    /** Exporta una copia de seguridad con el selector nativo «Guardar en…». */
+    private void requestExportBackup(String filename, String content) {
+        if (content == null) return;
+        pendingExportContent = content;
+        String safeName =
+                filename == null || filename.trim().isEmpty()
+                        ? "toledot-copia.json"
+                        : filename.trim().replace('/', '_').replace('\\', '_');
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, safeName);
+        try {
+            startActivityForResult(intent, REQ_EXPORT_BACKUP);
+        } catch (ActivityNotFoundException | SecurityException error) {
+            pendingExportContent = null;
+            Toast.makeText(
+                            this,
+                            "No hay un selector de archivos disponible en este teléfono.",
+                            Toast.LENGTH_LONG)
+                    .show();
+        }
+    }
+
+    /** Abre el selector de archivos para restaurar una copia JSON. */
+    private boolean openImportPicker(ValueCallback<Uri[]> callback) {
+        if (fileChooserCallback != null) {
+            fileChooserCallback.onReceiveValue(null);
+        }
+        fileChooserCallback = callback;
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                new String[] {"application/json", "text/plain", "application/octet-stream"});
+        try {
+            startActivityForResult(
+                    Intent.createChooser(intent, "Elegir copia de seguridad"), REQ_IMPORT_BACKUP);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException error) {
+            fileChooserCallback = null;
+            Toast.makeText(
+                            this,
+                            "No hay un selector de archivos disponible en este teléfono.",
+                            Toast.LENGTH_LONG)
+                    .show();
+            return false;
+        }
+    }
+
+    private void writeExport(Uri uri) {
+        String content = pendingExportContent;
+        pendingExportContent = null;
+        if (uri == null || content == null) return;
+        OutputStream out = null;
+        try {
+            out = getContentResolver().openOutputStream(uri, "wt");
+            if (out == null) throw new IOException("Sin salida");
+            out.write(content.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            Toast.makeText(this, "Copia de seguridad guardada.", Toast.LENGTH_SHORT).show();
+        } catch (IOException | SecurityException error) {
+            Toast.makeText(
+                            this,
+                            "No se pudo guardar la copia de seguridad.",
+                            Toast.LENGTH_LONG)
+                    .show();
+        } finally {
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (IOException ignored) {
+                    /* nada que hacer */
+                }
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_EXPORT_BACKUP) {
+            writeExport(resultCode == RESULT_OK && data != null ? data.getData() : null);
+        } else if (requestCode == REQ_IMPORT_BACKUP) {
+            ValueCallback<Uri[]> callback = fileChooserCallback;
+            fileChooserCallback = null;
+            if (callback == null) return;
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                result = new Uri[] {data.getData()};
+            }
+            callback.onReceiveValue(result);
         }
     }
 
