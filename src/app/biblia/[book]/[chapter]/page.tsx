@@ -164,7 +164,7 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
         </aside>
 
         <div className="min-w-0">
-          <details className="card mb-5 p-4" open={book.chapters.length <= 12}>
+          <details className="card mb-5 p-4">
             <summary className="cursor-pointer text-sm font-semibold text-fg">
               Capítulos de {book.name}
               <span className="ml-1.5 text-xs font-normal text-muted">

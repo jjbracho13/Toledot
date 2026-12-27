@@ -313,22 +313,30 @@ export function VerseSelector({
   return (
     <div className="mt-3">
       <p className="text-[11px] leading-relaxed text-muted">
-        Pulsa uno o varios números para seleccionarlos; vuelve a pulsar para quitarlos. También
-        puedes <strong className="font-semibold text-fg">arrastrar el cursor</strong> sobre la
-        rejilla para marcar varios seguidos. En pantalla táctil, arrastra en horizontal para
-        marcar, desliza en vertical para desplazar o mantén pulsado un número y arrastra para
-        seleccionar en cualquier dirección. Con{" "}
-        <kbd className="rounded border border-line bg-surface-2 px-1 py-0.5 font-sans text-[10px] font-semibold text-fg">
-          Mayús
-        </kbd>{" "}
-        + clic marcas un rango continuo.
+        Toca uno o varios números para filtrar la lectura; vuelve a tocarlos para quitarlos. La
+        lectura se actualiza al instante.
       </p>
+      <details className="group mt-1.5 text-[11px] text-muted">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-accent [&::-webkit-details-marker]:hidden">
+          <span className="transition group-open:rotate-90">›</span>
+          Cómo seleccionar varios
+        </summary>
+        <p className="mt-1.5 rounded-lg border border-line/70 bg-surface-2/50 px-3 py-2 leading-relaxed">
+          Arrastra el cursor sobre la rejilla para marcar varios seguidos. En pantalla táctil,
+          desliza en horizontal para marcar, en vertical para desplazar o mantén pulsado un
+          número y arrastra para seleccionar en cualquier dirección. Con{" "}
+          <kbd className="rounded border border-line bg-surface-2 px-1 py-0.5 font-sans text-[10px] font-semibold text-fg">
+            Mayús
+          </kbd>{" "}
+          + clic marcas un rango continuo.
+        </p>
+      </details>
 
       <nav
         ref={navRef}
         aria-label={`Versículos de ${bookName} ${chapter}`}
         onPointerMove={handlePointerMove}
-        className="mt-2 grid max-h-64 touch-none grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto overscroll-contain pr-1"
+        className="mt-2 grid max-h-44 touch-none grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto overscroll-contain pr-1 sm:max-h-56"
       >
         {Array.from({ length: verseCount }, (_, index) => index + 1).map((verse) => {
           const active = selectedSet.has(verse);
@@ -355,46 +363,37 @@ export function VerseSelector({
         })}
       </nav>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-[11px] text-muted">
-        <p aria-live="polite" className="min-w-0">
+      <div className="mt-2.5 flex flex-col gap-2 border-t border-line/60 pt-2.5 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
+        <p aria-live="polite" className="w-full leading-relaxed sm:min-w-0 sm:flex-1">
           {hasSelection ? (
             <>
               <strong className="font-semibold text-fg">
-                {selected.length === 1
-                  ? "1 versículo seleccionado"
-                  : `${selected.length} versículos seleccionados`}
-                :
+                {selected.length === 1 ? "1 versículo" : `${selected.length} versículos`}:
               </strong>{" "}
-              {formatVerseSelectionLabel(selected)}. El filtro ya está aplicado.
+              {formatVerseSelectionLabel(selected)}. Mostrando solo esta selección.
             </>
           ) : (
-            "Ningún versículo seleccionado. La lectura muestra el capítulo completo."
+            "Ningún versículo seleccionado: se muestra el capítulo completo."
           )}
         </p>
-        {hasSelection && (
-          <button
-            type="button"
-            onClick={clearSelection}
-            className="rounded-lg border border-line px-2.5 py-1.5 font-semibold text-muted transition hover:border-accent/45 hover:text-accent"
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {hasSelection && (
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="rounded-lg border border-line px-2.5 py-1.5 font-semibold text-muted transition hover:border-accent/45 hover:text-accent"
+            >
+              Limpiar selección
+            </button>
+          )}
+          <Link
+            href={`/buscar?tipo=versiculos&libro=${bookId}&capitulo=${chapter}`}
+            className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
           >
-            Limpiar selección
-          </button>
-        )}
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-        <span>
-          {hasSelection
-            ? "La lectura se actualiza al instante."
-            : "Elige versículos continuos (22, 23, 24) o alternados (22 y 25)."}
-        </span>
-        <Link
-          href={`/buscar?tipo=versiculos&libro=${bookId}&capitulo=${chapter}`}
-          className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
-        >
-          <Search className="size-3" />
-          Buscar en este capítulo
-        </Link>
+            <Search className="size-3" />
+            Buscar en este capítulo
+          </Link>
+        </div>
       </div>
     </div>
   );

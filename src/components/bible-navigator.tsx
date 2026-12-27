@@ -30,7 +30,7 @@ export function BibleNavigator({
               {groupBooks.map((book) => {
                 const isCurrent = book.slug === currentBookSlug;
                 return (
-                  <details key={book.slug} open={isCurrent} className="group">
+                  <details key={book.slug} className="group">
                     <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm transition hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
                       <ChevronRight
                         className={`size-3.5 shrink-0 text-muted/60 transition group-open:rotate-90 ${

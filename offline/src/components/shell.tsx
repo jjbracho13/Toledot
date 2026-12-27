@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useRouter } from "../lib/router";
 import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL } from "@/lib/bible-meta";
-import { BackButton } from "@/components/back-button";
 import { ElegantCursor } from "@/components/elegant-cursor";
 
 export type NavItem = { href: string; label: string };
@@ -259,7 +258,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/85 backdrop-blur-xl">
         <div className="container-page flex h-16 items-center gap-2 sm:gap-4">
-          <BackButton />
           <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Toledot, inicio">
             <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent shadow-sm transition group-hover:border-accent/50 sm:size-9">
               <TreeMark className="size-5" />

@@ -51,6 +51,7 @@ export function BibleChapterReader({
     initialFilter ? normalizeVerseSelection(initialSelected) : [],
   );
   const mountedRef = useRef(false);
+  const skipInitialScrollRef = useRef(true);
   const baseHref = `/biblia/${book.slug}/${chapter}`;
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -82,28 +83,32 @@ export function BibleChapterReader({
     window.history.replaceState(null, "", nextUrl);
   }, [baseHref, book, chapter, isFiltering, selected]);
 
+  // Si el versículo elegido queda fuera de la pantalla, lo acercamos sin
+  // sacar al usuario de la lectura.
+  useEffect(() => {
+    if (skipInitialScrollRef.current) {
+      skipInitialScrollRef.current = false;
+      return;
+    }
+    if (!isFiltering) return;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(`v${selected[0]}`);
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.top < 72 || rect.top > window.innerHeight - 120) {
+        target.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+          block: "center",
+        });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isFiltering, selected]);
+
   return (
     <>
-      <details className="group card mb-5 p-4" open>
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm transition [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="size-3.5 shrink-0 text-accent transition group-open:rotate-90" />
-          <span className="min-w-0 flex-1 truncate font-semibold text-accent">
-            Versículos de {book.name} {chapter}
-          </span>
-          <span className="shrink-0 text-[10px] tabular-nums text-muted/70">
-            {verses.length}
-          </span>
-        </summary>
-        <VerseSelector
-          bookId={book.id}
-          bookName={book.name}
-          chapter={chapter}
-          verseCount={verses.length}
-          selected={selected}
-          onSelectionChange={setSelected}
-        />
-      </details>
-
       <article aria-label={`${book.name} ${chapter}`} className="card p-5 md:p-9">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-4">
           <p className="ornament">
@@ -113,6 +118,31 @@ export function BibleChapterReader({
             {BIBLE_VERSION}
           </span>
         </header>
+
+        <details
+          className="group mb-5 rounded-xl border border-line/70 bg-surface-2/30 px-3.5 py-3"
+          open={initialFilter ? true : undefined}
+        >
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm transition [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-3.5 shrink-0 text-accent transition group-open:rotate-90" />
+            <span className="min-w-0 flex-1 truncate font-semibold text-accent">
+              {isFiltering
+                ? `Versículos seleccionados (${selected.length})`
+                : `Elegir versículos de ${book.name} ${chapter}`}
+            </span>
+            <span className="shrink-0 text-[10px] tabular-nums text-muted/70">
+              {verses.length}
+            </span>
+          </summary>
+          <VerseSelector
+            bookId={book.id}
+            bookName={book.name}
+            chapter={chapter}
+            verseCount={verses.length}
+            selected={selected}
+            onSelectionChange={setSelected}
+          />
+        </details>
 
         {isFiltering && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
