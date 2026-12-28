@@ -6,7 +6,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INPUT="${1:-$ROOT/build/DerivedData/Build/Products/Release-iphoneos/Toledot.app}"
 OUTPUT="${2:-$ROOT/dist/Toledot-unsigned.ipa}"
-OUTPUT="$(realpath -m "$OUTPUT")"
+case "$OUTPUT" in
+  /*) ;;
+  *) OUTPUT="$PWD/$OUTPUT" ;;
+esac
 
 APP=""
 if [[ -d "$INPUT" && "$INPUT" == *.app ]]; then

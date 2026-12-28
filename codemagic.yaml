@@ -1,0 +1,21 @@
+workflows:
+  ios-unsigned:
+    name: Toledot iOS (IPA sin firmar)
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      node: 22.11.0
+      xcode: latest
+    scripts:
+      - name: Instalar XcodeGen
+        script: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          brew install xcodegen
+      - name: Construir SPA y empaquetar IPA sin firmar
+        script: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          cd ios
+          bash scripts/build-ipa.sh
+    artifacts:
+      - ios/dist/Toledot-unsigned.ipa
+      - ios/build/**/*.log
