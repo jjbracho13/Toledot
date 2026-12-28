@@ -1,0 +1,27 @@
+{
+  "name": "toledot-ios",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Toledot para iOS: SPA offline empaquetada dentro de la app (solo dispositivos Apple).",
+  "scripts": {
+    "data:bible": "node scripts/build-bible-data.mjs",
+    "build:web": "node scripts/build-bible-data.mjs && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

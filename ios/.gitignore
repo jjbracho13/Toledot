@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+public/data/
+native/Resources/web/
+Toledot.xcodeproj/
+DerivedData/
+*.xcarchive
+*.ipa
+.DS_Store

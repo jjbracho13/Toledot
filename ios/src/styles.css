@@ -1,0 +1,47 @@
+@import "../shared/app/globals.css";
+
+@source "../shared";
+@source "../src";
+
+/* Ajustes propios de la aplicación offline (móvil / WebView). */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+.toledot-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.toledot-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.map-marker:focus-visible circle {
+  outline: none;
+  stroke-width: 3;
+}
+
+/* iOS: la vista ocupa toda la pantalla; respetamos notch/Dynamic Island e indicador de inicio. */
+header.sticky {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+#menu-movil {
+  padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+footer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

@@ -1,0 +1,74 @@
+name: iOS IPA (sin firmar)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-ipa.yml"
+
+jobs:
+  build-ios:
+    name: Compilar Toledot para iOS
+    runs-on: macos-latest
+
+    defaults:
+      run:
+        working-directory: ios
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ios/package-lock.json
+
+      - name: Instalar dependencias web
+        run: npm ci
+
+      - name: Construir la SPA offline
+        run: npm run build:web
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Generar el proyecto Xcode
+        run: |
+          rm -rf native/Resources/web
+          mkdir -p native/Resources
+          cp -R dist/web native/Resources/web
+          xcodegen generate
+
+      - name: Compilar sin firma
+        run: |
+          xcodebuild \
+            -project Toledot.xcodeproj \
+            -scheme Toledot \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Empaquetar IPA sin firmar
+        run: |
+          bash scripts/package-unsigned-ipa.sh \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Toledot.app" \
+            "dist/Toledot-unsigned.ipa"
+
+      - name: Publicar el IPA como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: Toledot-unsigned-ipa
+          path: ios/dist/Toledot-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30

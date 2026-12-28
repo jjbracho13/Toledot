@@ -1,0 +1,143 @@
+import { c, type SeedPerson } from "./types";
+
+/**
+ * Exilio y retorno: Ester, Mardoqueo, Esdras y Nehemías, junto a sus
+ * familiares y gobernantes más directamente relacionados.
+ */
+export const exilePeople: SeedPerson[] = [
+  {
+    id: "asueros",
+    name: "Asuero",
+    altNames: ["Jerjes I", "Ahasuerus", "Xerxes"],
+    gender: "male",
+    title: "Rey de Persia en tiempos de Ester",
+    description:
+      "Rey del imperio persa (tradicionalmente identificado con Jerjes I, hijo de Darío I). Celebró un gran banquete en Susa, depuso a la reina Vasti y eligió a Ester como reina. Autorizó los decretos contra los judíos y después su salvación. No se menciona por su nombre fuera de Ester, Esdras y Daniel.",
+    spouses: ["ester"],
+    sortOrder: 980,
+    generation: 53,
+    tags: ["rey", "gobernante"],
+    disambiguation:
+      "Asuero (hebreo Ajashverosh) es el nombre del rey de Persia en Ester y Esdras 4:6; su identificación con Jerjes I es la más aceptada, aunque no unánime.",
+    citations: [
+      c("Ester", 1, 1, 22),
+      c("Ester", 2, 1, 18),
+      c("Ester", 2, 16, 17),
+      c("Ester", 6, 1, 14),
+      c("Ester", 8, 1, 17),
+    ],
+  },
+  {
+    id: "mardoqueo",
+    name: "Mardoqueo",
+    altNames: ["Mordecai"],
+    gender: "male",
+    title: "Benjamita que salvó a los judíos en Persia",
+    description:
+      "Hijo de Jair, de la tribu de Benjamín, deportado de Jerusalén a Babilonia. Crió a su prima Ester, denunció una conspiración contra el rey y se negó a inclinarse ante Amán. Su fidelidad fue recompensada y llegó a ser el segundo después del rey, promotor de la fiesta de Purim.",
+    tribe: "Benjamín",
+    sortOrder: 981,
+    generation: 53,
+    tags: ["gobernante"],
+    citations: [
+      c("Ester", 2, 5, 7),
+      c("Ester", 2, 19, 23),
+      c("Ester", 4, 1, 17),
+      c("Ester", 6, 1, 14),
+      c("Ester", 8, 1, 2),
+      c("Ester", 10, 1, 3),
+    ],
+  },
+  {
+    id: "ester",
+    name: "Ester",
+    altNames: ["Hadassa", "Esther"],
+    gender: "female",
+    title: "Reina de Persia, libertadora de su pueblo",
+    meaning: "Estrella; mirto",
+    description:
+      "Judía de la diáspora, hija de Abihail y prima de Mardoqueo, que la crió como hija. Fue llevada al harén de Asuero y elegida reina. Ante el decreto de exterminio de Amán, ayunó y se presentó sin ser llamada ante el rey: «Si perezco, que perezca». Denunció el complot y salvó a su pueblo; en su memoria se celebra Purim.",
+    spouses: ["asueros"],
+    tribe: "Benjamín",
+    sortOrder: 982,
+    generation: 53,
+    tags: ["reina", "mujer", "libertador"],
+    citations: [
+      c("Ester", 2, 7, 17),
+      c("Ester", 3, 1, 15),
+      c("Ester", 4, 1, 17),
+      c("Ester", 5, 1, 14),
+      c("Ester", 7, 1, 10),
+      c("Ester", 8, 1, 17),
+      c("Ester", 9, 20, 32),
+    ],
+  },
+  {
+    id: "seraias",
+    name: "Seraías",
+    altNames: ["Seraías sumo sacerdote"],
+    gender: "male",
+    title: "Sumo sacerdote, padre de Esdras",
+    description:
+      "Sumo sacerdote llevado cautivo a Babilonia y ejecutado por Nabucodonosor en Ribla. Es el último eslabón sacerdotal antes de Esdras y Josué, hijo de Josadac.",
+    tribe: "Leví",
+    sortOrder: 983,
+    generation: 50,
+    tags: ["sacerdote"],
+    citations: [c("2 Reyes", 25, 18, 21), c("Jeremías", 52, 24, 27), c("Esdras", 7, 1)],
+  },
+  {
+    id: "esdras",
+    name: "Esdras",
+    altNames: ["Ezra"],
+    gender: "male",
+    title: "Sacerdote y escriba de la Ley",
+    description:
+      "Descendiente de Seraías y Aarón. Escriba diligente en la Ley de Moisés y sacerdote en Babilonia. El rey Artajerjes le permitió volver a Jerusalén con un grupo de repatriados y ofrendas. Convocó al pueblo junto al río Ahava, ayunó y proclamó la lectura pública de la Ley. Llamó al arrepentimiento frente a los matrimonios mixtos.",
+    father: "seraias",
+    tribe: "Leví",
+    sortOrder: 984,
+    generation: 55,
+    tags: ["sacerdote", "escriba", "gobernante"],
+    citations: [
+      c("Esdras", 7, 1, 10),
+      c("Esdras", 7, 27, 28),
+      c("Esdras", 8, 15, 36),
+      c("Esdras", 9, 1, 15),
+      c("Esdras", 10, 1, 17),
+      c("Nehemías", 8, 1, 12),
+    ],
+  },
+  {
+    id: "hacalias",
+    name: "Hacalías",
+    altNames: ["Hachaliah"],
+    gender: "male",
+    title: "Padre de Nehemías",
+    description: "Padre de Nehemías, el copero del rey Artajerjes que reconstruyó las murallas de Jerusalén.",
+    sortOrder: 985,
+    generation: 54,
+    citations: [c("Nehemías", 1, 1), c("Nehemías", 10, 1)],
+  },
+  {
+    id: "nehemias",
+    name: "Nehemías",
+    altNames: ["Nehemiah"],
+    gender: "male",
+    title: "Copero del rey y restaurador de Jerusalén",
+    description:
+      "Hijo de Hacalías, de Jerusalén. Fue copero del rey Artajerjes en Susa. Al saber de las murallas derribadas, oró y obtuvo permiso real para reconstruirlas. Dirigió la obra en cincuenta y dos días pese a la burla y la oposición de Sambalat y Tobías, y junto con Esdras promovió la reforma del pueblo.",
+    father: "hacalias",
+    tribe: "Judá",
+    sortOrder: 986,
+    generation: 55,
+    tags: ["gobernante"],
+    citations: [
+      c("Nehemías", 1, 1, 11),
+      c("Nehemías", 2, 1, 20),
+      c("Nehemías", 4, 1, 23),
+      c("Nehemías", 6, 1, 19),
+      c("Nehemías", 8, 1, 12),
+    ],
+  },
+];

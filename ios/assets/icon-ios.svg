@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Toledot">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf8" />
+      <stop offset="1" stop-color="#efe7d7" />
+    </linearGradient>
+    <linearGradient id="tree" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b5822e" />
+      <stop offset="1" stop-color="#8a3a2c" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <rect x="26" y="26" width="460" height="460" rx="86" fill="none" stroke="#95671c" stroke-opacity="0.28" stroke-width="6" />
+  <g stroke="url(#tree)" stroke-width="18" stroke-linecap="round" fill="none">
+    <path d="M256 392V236" />
+    <path d="M256 268c0-64 46-100 104-100" />
+    <path d="M256 268c0-64-46-100-104-100" />
+    <path d="M256 320c0-40 32-64 76-64" />
+    <path d="M256 320c0-40-32-64-76-64" />
+  </g>
+  <g fill="url(#tree)">
+    <circle cx="256" cy="140" r="46" />
+    <circle cx="136" cy="120" r="34" opacity="0.85" />
+    <circle cx="376" cy="120" r="34" opacity="0.85" />
+    <circle cx="164" cy="232" r="26" opacity="0.7" />
+    <circle cx="348" cy="232" r="26" opacity="0.7" />
+    <circle cx="256" cy="400" r="26" opacity="0.6" />
+  </g>
+</svg>
