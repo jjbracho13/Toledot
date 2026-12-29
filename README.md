@@ -12,7 +12,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 - **541 personajes** de toda la Escritura: patriarcas antediluvianos, tabla de las naciones, patriarcas postdiluvianos, Esaú/Edom, las doce tribus, la casa de Leví, la línea davídica, reyes de Judá e Israel, jueces, Rut, profetas, exilio, apóstoles y familias del Nuevo Testamento.
 - **1 186 citas bíblicas** enlazadas al pasaje exacto (libro, capítulo y versículos), con apertura directa en el lector bíblico interno de Toledot.
-- **Biblia completa integrada** (`/biblia`): 66 libros, 1 189 capítulos y 31 092 versículos de la **Reina-Valera 1909, edición Sonido de Vida (RV-SDV)** (licencia CC BY 4.0), de Génesis a Apocalipsis, con navegación por libro y capítulo, un selector de versículos con la misma rejilla desplegable que los capítulos para elegir varios versículos continuos (por ejemplo 22, 23 y 24) o alternados (por ejemplo 22 y 25) pulsando, con Mayús + clic o arrastrando el cursor o el dedo sobre la rejilla, aplicando el filtro a la lectura al instante, con capítulos anterior/siguiente y resaltado del pasaje citado. Sin anuncios, sin rastreadores y sin salir de la aplicación.
+- **Biblia completa integrada** (`/biblia`): 66 libros, 1 189 capítulos y 31 104 versículos de la **Reina-Valera 1960 (RVR1960)** (uso privado y personal), de Génesis a Apocalipsis, con navegación por libro y capítulo, un selector de versículos con la misma rejilla desplegable que los capítulos para elegir varios versículos continuos (por ejemplo 22, 23 y 24) o alternados (por ejemplo 22 y 25) pulsando, con Mayús + clic o arrastrando el cursor o el dedo sobre la rejilla, aplicando el filtro a la lectura al instante, con capítulos anterior/siguiente y resaltado del pasaje citado. Sin anuncios, sin rastreadores y sin salir de la aplicación.
 - **46 matrimonios**, **26 acontecimientos cronológicos**, **37 lugares** y **8 linajes curados**.
 - **3 planes de estudio** de siete días con pasos, enfoque, descripción y citas verificadas.
 - **Edades y años de vida** tal como los declara el texto. Cuando la Biblia no revela una edad se indica «No revelado». Las edades deducidas se marcan con `ageEstimated` y se muestran con «≈».
@@ -47,7 +47,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 - **`/buscar` con modo «Todo» y pestañas especializadas**:
   - **Todo** (por defecto): si escribes una referencia como `Apocalipsis 1:7` abre directamente el texto bíblico; si escribes una palabra o frase como `nubes`, muestra personajes y todas las coincidencias en el texto bíblico (con enlace a la lista completa).
   - **Personajes**: búsqueda tolerante a acentos y erratas (`pg_trgm` + normalización + corrección por distancia de edición para nombres como `matuzalen` → Matusalén o `dabid` → David), filtros por testamento, género, edad y etiqueta, y ordenación por relevancia, nombre, nacimiento o longevidad.
-  - **Texto bíblico**: reconoce referencias como `Juan 3:16`, `Apocalipsis 1.7`, `1 Samuel 17:4-7` o abreviaturas como `Ap 1:7` y `Sal 23`; busca palabras o frases sin distinguir mayúsculas ni acentos en los 31 092 versículos y resalta las coincidencias aunque el texto original lleve tildes. Primero busca la frase exacta (por ejemplo, `porque de tal manera` encuentra Juan 3:16); si no existe tal cual, prueba todas las palabras, corrige erratas con el vocabulario bíblico (`corrona de justicia` → `corona de justicia`, `misericordya` → `misericordia`), aplica lematización española (`coronas de justicia` encuentra también «corona de justicia») y, como último recurso, muestra coincidencias parciales ordenadas por relevancia (por ejemplo, una frase recordada de forma incompleta como `corona de justicia que le dara el juez justo` encuentra 2 Timoteo 4:8). Muestra avisos claros de corrección o aproximación, filtros por testamento, libro, capítulo y versículo (también sin texto, para abrir un versículo o capítulo por filtros), un índice de **libros con coincidencias** para saltar directamente a un libro, resaltado, paginación de 25 resultados y enlace interno «Leer en contexto» al lector bíblico. Los resultados se ordenan por relevancia: primero los versículos citados en las fichas de personajes (por ejemplo, al buscar `corona` aparece entre los primeros 2 Timoteo 4:8, «la corona de justicia») y después el resto en orden bíblico.
+  - **Texto bíblico**: reconoce referencias como `Juan 3:16`, `Apocalipsis 1.7`, `1 Samuel 17:4-7` o abreviaturas como `Ap 1:7` y `Sal 23`; busca palabras o frases sin distinguir mayúsculas ni acentos en los 31 104 versículos y resalta las coincidencias aunque el texto original lleve tildes. Primero busca la frase exacta (por ejemplo, `porque de tal manera` encuentra Juan 3:16); si no existe tal cual, prueba todas las palabras, corrige erratas con el vocabulario bíblico (`corrona de justicia` → `corona de justicia`, `misericordya` → `misericordia`), aplica lematización española (`coronas de justicia` encuentra también «corona de justicia») y, como último recurso, muestra coincidencias parciales ordenadas por relevancia (por ejemplo, una frase recordada de forma incompleta como `corona de justicia que le dara el juez justo` encuentra 2 Timoteo 4:8). Muestra avisos claros de corrección o aproximación, filtros por testamento, libro, capítulo y versículo (también sin texto, para abrir un versículo o capítulo por filtros), un índice de **libros con coincidencias** para saltar directamente a un libro, resaltado, paginación de 25 resultados y enlace interno «Leer en contexto» al lector bíblico. Los resultados se ordenan por relevancia: primero los versículos citados en las fichas de personajes (por ejemplo, al buscar `corona` aparece entre los primeros 2 Timoteo 4:8, «la corona de justicia») y después el resto en orden bíblico.
 - **Etiquetas populares** y filtro por etiqueta en el directorio (`/personajes?tag=rey`).
 - **Historial local de búsquedas** (últimas 8, guardado en el dispositivo, con opción de borrarlo).
 - **Enlaces cruzados** entre resultados de personajes y de texto bíblico.
@@ -65,7 +65,7 @@ Aplicación web progresiva (PWA) y multiusuario para explorar **todas las geneal
 
 ### PWA, accesibilidad, SEO e i18n
 
-- **PWA instalable**: manifiesto con accesos directos (Biblia, buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v11 con precarga de la página offline, del índice de personajes y del índice bíblico.
+- **PWA instalable**: manifiesto con accesos directos (Biblia, buscar, linajes, genealogías, cronología, lugares, parentesco, planes), iconos, service worker v12 con precarga de la página offline, del índice de personajes y del índice bíblico.
 - **Sin conexión**: navegaciones con red primero y respaldo cacheado; `/offline.html` permite buscar en el índice local de 541 personajes; el buscador rápido (`⌘K`) también usa ese índice si la API no responde.
 - **Diseño responsive**: verificado de 320 a 414 px sin desbordamiento horizontal; en móvil la cabecera compacta el logotipo, el menú lateral, el buscador y la Biblia funcionan al toque (el selector de versículos admite toque simple, arrastre horizontal del dedo para marcar varios, deslizamiento vertical para desplazar y pulsación prolongada + arrastre para marcar en cualquier dirección; con ratón o lápiz el arrastre marca directamente), y genealogías, mapa esquemático y árbol interactivo se desplazan dentro de su propio panel.
 - **Accesibilidad**: enlace «Saltar al contenido principal», foco visible, trampa de foco y cierre con Escape en el menú móvil y el buscador, `aria-current` en la navegación activa, regiones `status`/`alert` y respeto a `prefers-reduced-motion`.
@@ -126,7 +126,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 Opcional:
 
 - `ADMIN_EMAILS=correo1@ejemplo.com,correo2@ejemplo.com`: correos que reciben rol `admin` al registrarse (además del primer usuario registrado).
-- `TOLEDOT_BIBLE_PATH`: ruta alternativa al archivo `rv-sdv.json.gz`.
+- `TOLEDOT_BIBLE_PATH`: ruta alternativa al archivo bíblico comprimido (`rvr1960.json.gz` o `rv-sdv.json.gz`).
 
 ### 4. Levantar PostgreSQL
 
@@ -200,27 +200,27 @@ sudo docker compose up -d --build app
 
 ## Aplicación Android (APK) autónoma
 
-La carpeta `android/` contiene una app nativa mínima (WebView + Java, sin Gradle ni dependencias externas) que **lleva Toledot completa dentro de la APK**: interfaz, 541 personajes, linajes, cronología, lugares (mapa esquemático), planes de estudio, buscador y los 31.092 versículos de la Biblia RV-SDV. Funciona **sin la computadora, sin servidor y sin conexión a Internet**, y no solicita permisos de red.
+La carpeta `android/` contiene una app nativa mínima (WebView + Java, sin Gradle ni dependencias externas) que **lleva Toledot completa dentro de la APK**: interfaz, 541 personajes, linajes, cronología, lugares (mapa esquemático), planes de estudio, buscador y los 31.104 versículos de la Biblia RVR1960. Funciona **sin la computadora, sin servidor y sin conexión a Internet**, y no solicita permisos de red.
 
 ```bash
 ./android/build-apk.sh
 # 1) compila la app web offline (offline/ → android/app/src/main/assets/www)
 # 2) empaqueta, alinea y firma la APK
-# Salida por defecto: dist/Toledot-1.3.0.apk
+# Salida por defecto: dist/Toledot-1.4.0.apk
 ```
 
 - **Requisitos del teléfono**: Android 7.0 o superior (API 24). No necesita Wi-Fi ni el servidor encendido.
-- **Instalación**: copia `dist/Toledot-1.3.0.apk` al teléfono (cable USB, Bluetooth o carpeta de descargas), ábrela y acepta la instalación de aplicaciones desconocidas. Aparece como **Toledot** con su propio icono. Si tenías la 1.0.0, 1.1.0 o 1.2.0 instalada, la 1.3.0 se instala encima y conserva la misma firma.
+- **Instalación**: copia `dist/Toledot-1.4.0.apk` al teléfono (cable USB, Bluetooth o carpeta de descargas), ábrela y acepta la instalación de aplicaciones desconocidas. Aparece como **Toledot** con su propio icono. Si tenías la 1.3.0 instalada, la 1.4.0 se instala encima y conserva la misma firma.
 - **Contenido**: la app sirve sus archivos locales desde `https://appassets.androidplatform.net` mediante `shouldInterceptRequest`, leyendo `assets/www` (incluido `data/bible.json`) sin salir del teléfono.
 - **Mi espacio en el teléfono**: favoritos, notas, colecciones, progreso de planes e historial de búsquedas se guardan solo en el almacenamiento local del dispositivo (sin cuentas ni servidor). Desde «Mi espacio → Copia de seguridad» se pueden exportar y restaurar como JSON.
 - **Buscador**: referencias bíblicas («Juan 3:16», «Génesis 5»), palabras y frases con corrección de erratas, y personajes con filtros; réplica offline de la búsqueda web.
 - **Menú de la app**: `⋮` → «Recargar», «Ir al inicio» y «Acerca de Toledot».
-- **Navegación y lectura (1.3.0)**: el botón físico «Atrás» de Android recorre el historial de la app; sin botón extra en la cabecera. La lectura de la Biblia va primero y el selector de versículos queda integrado y plegado dentro del capítulo, con salto automático al versículo filtrado. Los libros del navegador bíblico empiezan plegados y solo se despliegan al pulsarlos. Tarjetas y títulos con tipografía compacta y halo sutil del cursor en equipos con ratón.
+- **Navegación y lectura (1.4.0)**: el botón físico «Atrás» de Android recorre el historial de la app; sin botón extra en la cabecera. La lectura de la Biblia va primero y el selector de versículos queda integrado y plegado dentro del capítulo, con salto automático al versículo filtrado. Los libros del navegador bíblico empiezan plegados y solo se despliegan al pulsarlos. Tarjetas y títulos con tipografía compacta y halo sutil del cursor en equipos con ratón.
 - **Compilación**: requiere Node.js (para `npm run android:web`), el SDK de Android (`platforms/android-35`, `build-tools/35.0.0`) y un JDK. El script busca el SDK en `ANDROID_HOME`, `~/Android/Sdk` o `/tmp/opencode/android-sdk`. También acepta `VERSION_NAME` y `VERSION_CODE`:
   ```bash
   VERSION_NAME=1.4.0 VERSION_CODE=5 ./android/build-apk.sh
   ```
-- **App web offline**: `npm run android:web` ejecuta `scripts/build-android-web.ts` (descomprime `rv-sdv.json.gz` a `offline/public/data/bible.json`) y compila la SPA React/Vite de `offline/` en `android/app/src/main/assets/www`. Usa rutas con hash (`#/biblia/juan/3`, `#/persona/david`, `#/buscar?q=...`), reutiliza componentes de `src/` y no hace ninguna petición externa.
+- **App web offline**: `npm run android:web` ejecuta `scripts/build-android-web.ts` (descomprime `src/data/bible/rvr1960.json.gz` si existe, o `rv-sdv.json.gz` como respaldo, a `offline/public/data/bible.json`) y compila la SPA React/Vite de `offline/` en `android/app/src/main/assets/www`. Usa rutas con hash (`#/biblia/juan/3`, `#/persona/david`, `#/buscar?q=...`), reutiliza componentes de `src/` y no hace ninguna petición externa.
 - **Firma**: la primera compilación crea `android/keystore/toledot-release.p12` y `keystore.properties` (ignorados por Git). Conserva esa carpeta: Android exige la misma clave para actualizar una APK ya instalada; si se pierde, habrá que desinstalar antes de instalar la nueva.
 
 ---
@@ -246,7 +246,7 @@ La carpeta `android/` contiene una app nativa mínima (WebView + Java, sin Gradl
 | `npm run db:backup` | Copia de seguridad comprimida en `backups/` |
 | `npm run db:restore -- backups/archivo.sql.gz` | Restaura una copia de seguridad |
 | `npm run pwa:index` | Regenera `public/offline-people.json` |
-| `npm run android:data` | Descomprime la Biblia RV-SDV para la app Android (`offline/public/data/bible.json`) |
+| `npm run android:data` | Descomprime la Biblia RVR1960 (o RV-SDV de respaldo) para la app Android (`offline/public/data/bible.json`) |
 | `npm run android:web` | Compila la SPA offline de `offline/` en `android/app/src/main/assets/www` |
 
 ### Copias de seguridad
@@ -327,7 +327,7 @@ src/
 │   └── globals.css           # Tema (claro/pergamino/oscuro), impresión, a11y
 ├── components/               # UI (árbol interactivo, coetáneos, buscador, editor…)
 ├── data/                     # Dataset bíblico curado y tipado
-│   ├── bible/                # Texto RV-SDV embebido (rv-sdv.json.gz, metadatos)
+│   ├── bible/                # Texto bíblico: rvr1960.json.gz local (ignorado) y rv-sdv.json.gz de respaldo
 │   ├── primeval.ts           # Génesis 4–5
 │   ├── nations.ts            # Génesis 10
 │   ├── patriarchs.ts         # Génesis 11–36
@@ -370,7 +370,7 @@ offline/                      # App Android autónoma (SPA React/Vite con rutas 
 scripts/
 ├── backup.sh                 # Copia de seguridad PostgreSQL
 ├── restore.sh                # Restauración
-└── build-android-web.ts      # Genera offline/public/data/bible.json desde rv-sdv.json.gz
+└── build-android-web.ts      # Genera offline/public/data/bible.json desde rvr1960.json.gz (o rv-sdv.json.gz)
 e2e/                          # Pruebas Playwright
 drizzle/                      # Migraciones SQL
 .github/workflows/ci.yml      # Integración continua
@@ -382,7 +382,7 @@ drizzle/                      # Migraciones SQL
 - `citations` — referencia bíblica por personaje (`book`, `chapter`, `verseStart`, `verseEnd`, notas).
 - `marriages` — uniones registradas, con nota y orden.
 - `events` — cronología con año, era, categoría y referencia.
-- `verses` — texto bíblico RV-SDV con índice para búsqueda por texto y referencia.
+- `verses` — texto bíblico RVR1960 con índice para búsqueda por texto y referencia.
 - `users` — cuentas, hash de contraseña, rol (`user`/`admin`), nombre y correo.
 - `favorites` — favoritos por usuario y personaje.
 - `notes` — notas por usuario y personaje, con marca `isPublic`.
@@ -401,9 +401,9 @@ Todas las relaciones por usuario usan borrado en cascada.
 - **Edades deducidas**: se marcan explícitamente con `ageEstimated` y el prefijo «≈».
 - **Mateo 1 frente a Lucas 3**: se presentan como linajes separados y curados. No se fuerzan parentescos duplicados para armonizar ambas genealogías; la página de Lucas explica las diferencias (Cainán, Natán, Admin/Arni…).
 - **Nombres y referencias en español**: por ejemplo, «Matusalén» y «Génesis 5:25-27».
-- **Texto bíblico**: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), CC BY 4.0. La Biblia completa está integrada en `/biblia` y todas las citas enlazan al lector interno con el pasaje resaltado; no se enlaza a sitios externos con publicidad.
+- **Texto bíblico**: Reina-Valera 1960 (RVR1960), © 1960 Sociedades Bíblicas en América Latina; renovado © 1988 Sociedades Bíblicas Unidas. Uso estrictamente privado y personal, sin publicación ni distribución. La Biblia completa está integrada en `/biblia` y todas las citas enlazan al lector interno con el pasaje resaltado; no se enlaza a sitios externos con publicidad.
 
-  > **Sobre la Reina-Valera 1960 (RVR1960):** es una traducción protegida por derechos de autor (Sociedades Bíblicas Unidas / Sociedad Bíblica de España). Toledot no puede incrustar su texto sin una licencia o permiso expreso, por lo que no se copia ni se sustituye de forma encubierta. Por eso Juan 3:16 se muestra según la RV-SDV («…pero tenga vida eterna») y no según la RVR1960 («…mas tenga vida eterna»). Si dispones de una licencia o de un archivo RVR1960 autorizado, se puede integrar como fuente embebida adaptando la versión, el conteo de validación y la siembra (el cargador ya acepta `TOLEDOT_BIBLE_PATH` con el mismo formato de 66 libros y 1 189 capítulos); también se puede optar por otra edición Reina-Valera de dominio público. `src/data/bible/rv-sdv.json.gz` es la única fuente incluida en el repositorio.
+  > **Sobre la RVR1960 en el repositorio:** el texto RVR1960 tiene derechos de autor y **no se versiona ni se publica en GitHub**. Los archivos locales `src/data/bible/rvr1960.json.gz`, `src/data/bible/rvr1960-overrides.local.json`, `ios/shared/data/bible/rvr1960.json.gz` y `ios/shared/data/bible/rvr1960-overrides.local.json` están ignorados por Git y solo existen en esta copia privada. El código, las etiquetas y los metadatos apuntan a RVR1960; en una copia pública sin esos archivos, el cargador y `scripts/build-android-web.ts` usan automáticamente `rv-sdv.json.gz` (Reina-Valera 1909, edición Sonido de Vida, CC BY 4.0) como respaldo. Para regenerar el archivo local privado desde `memorizer-data-main`: `node ios/scripts/import-memorizer-rvr1960.mjs <ruta-a-memorizer-data-main> src/data/bible/rvr1960.json.gz` (iOS por defecto escribe en `ios/shared/data/bible/rvr1960.json.gz`). El importador restaura Génesis 33:11-12 desde `rvr1960-overrides.local.json`, porque el origen omite el versículo 12; el total local es de 31 104 versículos.
 
 ---
 

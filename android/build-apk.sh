@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # Construye la APK autónoma de Toledot para Android sin Gradle ni dependencias
 # externas: solo el SDK de Android (aapt2, d8, zipalign, apksigner) y un JDK.
-# Antes de empaquetar compila la app web offline (interfaz + Biblia RV-SDV) en
-# app/src/main/assets/www, de modo que la APK funciona sin computadora ni red.
+# Antes de empaquetar compila la app web offline (interfaz + Biblia RVR1960)
+# en app/src/main/assets/www, de modo que la APK funciona sin computadora ni red.
 #
 # Uso:
 #   ./android/build-apk.sh [ruta-de-salida.apk]
 #
 # Variables opcionales:
 #   ANDROID_HOME   directorio del SDK de Android (platforms/android-35 y build-tools/35.0.0)
-#   VERSION_NAME   versión visible de la app (por defecto 1.3.0)
-#   VERSION_CODE   código de versión entero (por defecto 4)
+#   VERSION_NAME   versión visible de la app (por defecto 1.4.0)
+#   VERSION_CODE   código de versión entero (por defecto 5)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAIN="$ROOT/app/src/main"
 BUILD="$ROOT/build"
-VERSION_NAME="${VERSION_NAME:-1.3.0}"
-VERSION_CODE="${VERSION_CODE:-4}"
+VERSION_NAME="${VERSION_NAME:-1.4.0}"
+VERSION_CODE="${VERSION_CODE:-5}"
 OUTPUT="${1:-$ROOT/../dist/Toledot-${VERSION_NAME}.apk}"
 OUTPUT="$(realpath -m "$OUTPUT")"
 

@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
  * Convierte el dataset «memorizer-data» de Reina-Valera 1960 (carpeta rvr1960)
- * al esquema de datos bíblicos que consume Toledot para iOS.
+ * al esquema de datos bíblicos que consume Toledot (iOS, web y Android).
  *
  * Uso:
- *   node scripts/import-memorizer-rvr1960.mjs <ruta-a-memorizer-data-main> [salida]
+ *   node ios/scripts/import-memorizer-rvr1960.mjs <ruta-a-memorizer-data-main> [salida]
+ *
+ * Salidas locales (ignoradas por git):
+ *   - iOS:          ios/shared/data/bible/rvr1960.json.gz (por defecto)
+ *   - Web/Android:  src/data/bible/rvr1960.json.gz
  *
  * Por defecto lee `shared/data/bible/rv-sdv.json.gz` solo para reutilizar el
  * orden, identificadores, nombres y slugs canónicos de los 66 libros de Toledot

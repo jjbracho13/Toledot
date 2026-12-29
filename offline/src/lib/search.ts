@@ -189,7 +189,7 @@ function matchesFilters(verse: BibleVerseIndex, filters: BibleSearchFilters): bo
 }
 
 /**
- * Busca en los 31 092 versículos: frase exacta, todas las palabras,
+ * Busca en los 31 104 versículos: frase exacta, todas las palabras,
  * corrección de erratas y, como último recurso, coincidencias parciales.
  */
 export function searchBible(

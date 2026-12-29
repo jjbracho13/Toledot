@@ -44,7 +44,7 @@ import java.util.Map;
 
 /**
  * Contenedor Android autónomo de Toledot: toda la aplicación (interfaz,
- * genealogías y el texto bíblico RV-SDV) viaja dentro de la APK, en
+ * genealogías y el texto bíblico RVR1960) viaja dentro de la APK, en
  * assets/www, y se sirve al WebView desde un origen local seguro
  * (https://appassets.androidplatform.net). No necesita la computadora,
  * servidor ni conexión a Internet.
@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "appassets.androidplatform.net";
     private static final String APP_START_URL = "https://" + APP_HOST + "/index.html";
     private static final String ASSET_ROOT = "www";
-    private static final String UA_SUFFIX = " ToledotAndroid/1.1.0";
+    private static final String UA_SUFFIX = " ToledotAndroid/1.4.0";
 
     private static final int MENU_RELOAD = 1;
     private static final int MENU_HOME = 2;
@@ -530,14 +530,15 @@ public class MainActivity extends Activity {
 
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
-                .setTitle("Toledot 1.1.0")
+                .setTitle("Toledot 1.4.0")
                 .setMessage(
-                        "Genealogías, cronología y texto bíblico RV-SDV funcionando sin conexión "
+                        "Genealogías, cronología y texto bíblico RVR1960 funcionando sin conexión "
                                 + "dentro de este teléfono.\n\n"
                                 + "Tus favoritos, notas, colecciones y planes se guardan solo en "
                                 + "este dispositivo; no se envían a ningún servidor.\n\n"
-                                + "Texto bíblico: Reina-Valera 1909, edición Sonido de Vida "
-                                + "(RV-SDV), licencia CC BY 4.0.")
+                                + "Texto bíblico: Reina-Valera 1960 (RVR1960), © 1960 Sociedades "
+                                + "Bíblicas en América Latina; renovado © 1988 Sociedades Bíblicas "
+                                + "Unidas. Uso privado y personal.")
                 .setPositiveButton("Cerrar", null)
                 .show();
     }

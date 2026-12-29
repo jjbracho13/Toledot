@@ -24,6 +24,8 @@ type VerseSelectorProps = {
   verseCount: number;
   selected: number[];
   onSelectionChange: Dispatch<SetStateAction<number[]>>;
+  /** Avisa mientras hay un puntero o toque activo sobre la rejilla. */
+  onInteractingChange?: (interacting: boolean) => void;
 };
 
 type DragState = {
@@ -67,12 +69,15 @@ export function VerseSelector({
   verseCount,
   selected,
   onSelectionChange,
+  onInteractingChange,
 }: VerseSelectorProps) {
   const anchorRef = useRef<number | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const touchRef = useRef<TouchGesture | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const suppressClickRef = useRef(false);
+  const onInteractingChangeRef = useRef(onInteractingChange);
+  onInteractingChangeRef.current = onInteractingChange;
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const hasSelection = selected.length > 0;
 
@@ -83,6 +88,7 @@ export function VerseSelector({
         if (touch.timer != null) window.clearTimeout(touch.timer);
         touch.timer = null;
         touchRef.current = null;
+        onInteractingChangeRef.current?.(false);
         if (touch.moved || event.type === "pointercancel") {
           // Evita que el clic posterior al arrastre o desplazamiento quite la selección.
           suppressClickRef.current = true;
@@ -96,6 +102,7 @@ export function VerseSelector({
       const drag = dragRef.current;
       if (!drag || drag.pointerId !== event.pointerId) return;
       dragRef.current = null;
+      onInteractingChangeRef.current?.(false);
       if (drag.moved) {
         suppressClickRef.current = true;
         window.setTimeout(() => {
@@ -113,6 +120,7 @@ export function VerseSelector({
       if (touch?.timer != null) window.clearTimeout(touch.timer);
       touchRef.current = null;
       dragRef.current = null;
+      onInteractingChangeRef.current?.(false);
     };
   }, []);
 
@@ -199,6 +207,7 @@ export function VerseSelector({
   function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>, verse: number) {
     if (event.pointerType === "touch") {
       if (!event.isPrimary) return;
+      onInteractingChangeRef.current?.(true);
       startTouchGesture(event, verse);
       return;
     }
@@ -206,6 +215,7 @@ export function VerseSelector({
     // Mayús + clic usa la selección de rango del manejador de clic.
     if (event.shiftKey) return;
 
+    onInteractingChangeRef.current?.(true);
     dragRef.current = {
       pointerId: event.pointerId,
       mode: selectedSet.has(verse) ? "remove" : "add",

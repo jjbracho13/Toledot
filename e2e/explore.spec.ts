@@ -78,7 +78,7 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     // Errata más larga: «misericordya» se corrige a «misericordia».
     await page.goto("/buscar?tipo=versiculos&q=misericordya");
     await expect(page.locator("main")).toContainText("Se corrigió la búsqueda:");
-    await expect(page.locator("main")).toContainText(/386\s+versículos/);
+    await expect(page.locator("main")).toContainText(/385\s+versículos/);
   });
 
   test("libros con coincidencias y erratas en personajes", async ({ page }) => {
@@ -142,11 +142,11 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await page.goto("/buscar?q=nubes");
     await expect(page.locator("main")).toContainText("Personajes");
     await expect(page.locator("main")).toContainText("Texto bíblico");
-    await expect(page.locator("main")).toContainText(/51\s+versículos/);
+    await expect(page.locator("main")).toContainText(/53\s+versículos/);
     await expect(page.locator("main")).toContainText("Génesis 9:13");
     await expect(page.locator("main mark").first()).toBeVisible();
 
-    await page.getByRole("link", { name: /Ver los 51 versículos/ }).click();
+    await page.getByRole("link", { name: /Ver los 53 versículos/ }).click();
     await expect(page).toHaveURL(/tipo=versiculos/);
     await expect(page.locator("main ol > li")).toHaveCount(25);
   });
@@ -169,7 +169,7 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
 
     await input.fill("nubes");
     await expect(dialog.getByRole("option").first()).toContainText(/nubes/i);
-    await expect(dialog).toContainText(/51\s+versículos/);
+    await expect(dialog).toContainText(/53\s+versículos/);
 
     await input.fill("porque de tal manera");
     await expect(dialog.getByRole("option").first()).toContainText(

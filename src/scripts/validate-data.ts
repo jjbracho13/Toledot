@@ -3,7 +3,7 @@
  * Uso: npm run data:validate
  *
  * Comprueba integridad referencial, coherencia de años/edades, citas contra
- * el texto RV-SDV embebido, lugares, linajes y planes de estudio.
+ * el texto RVR1960 embebido, lugares, linajes y planes de estudio.
  */
 import { allPeople, allEvents, lineages } from "../data";
 import { getBibleBooks } from "../data/bible";
@@ -50,8 +50,8 @@ for (const book of books) {
 if (chapterCount !== 1189) {
   errors.push(`Biblia: se esperaban 1 189 capítulos y hay ${chapterCount}`);
 }
-if (verseCount !== 31092) {
-  errors.push(`Biblia: se esperaban 31 092 versículos y hay ${verseCount}`);
+if (verseCount !== 31104) {
+  errors.push(`Biblia: se esperaban 31 104 versículos y hay ${verseCount}`);
 }
 
 function checkCitation(label: string, citation: Citation) {

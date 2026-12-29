@@ -18,8 +18,14 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["postgres"],
   outputFileTracingIncludes: {
-    "/**": ["./src/data/bible/rv-sdv.json.gz"],
-    "/*": ["./src/data/bible/rv-sdv.json.gz"],
+    "/**": [
+      "./src/data/bible/rvr1960.json.gz",
+      "./src/data/bible/rv-sdv.json.gz",
+    ],
+    "/*": [
+      "./src/data/bible/rvr1960.json.gz",
+      "./src/data/bible/rv-sdv.json.gz",
+    ],
   },
   poweredByHeader: false,
   async headers() {

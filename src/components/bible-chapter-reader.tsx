@@ -52,6 +52,9 @@ export function BibleChapterReader({
   );
   const mountedRef = useRef(false);
   const skipInitialScrollRef = useRef(true);
+  const interactingRef = useRef(false);
+  const articleRef = useRef<HTMLElement>(null);
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
   const baseHref = `/biblia/${book.slug}/${chapter}`;
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -90,8 +93,9 @@ export function BibleChapterReader({
       skipInitialScrollRef.current = false;
       return;
     }
-    if (!isFiltering) return;
+    if (!isFiltering || interactingRef.current) return;
     const frame = window.requestAnimationFrame(() => {
+      if (interactingRef.current) return;
       const target = document.getElementById(`v${selected[0]}`);
       if (!target) return;
       const rect = target.getBoundingClientRect();
@@ -109,7 +113,12 @@ export function BibleChapterReader({
 
   return (
     <>
-      <article aria-label={`${book.name} ${chapter}`} className="card p-5 md:p-9">
+      <article
+        ref={articleRef}
+        aria-label={`${book.name} ${chapter}`}
+        className="card p-5 md:p-9"
+        style={lockedHeight != null ? { minHeight: lockedHeight } : undefined}
+      >
         <header className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-4">
           <p className="ornament">
             Libro de {book.name} · capítulo {chapter}
@@ -141,6 +150,12 @@ export function BibleChapterReader({
             verseCount={verses.length}
             selected={selected}
             onSelectionChange={setSelected}
+            onInteractingChange={(active) => {
+              interactingRef.current = active;
+              // Evita que el capítulo se encoja bajo el dedo y desplace la rejilla
+              // mientras se arrastra para seleccionar varios versículos.
+              setLockedHeight(active ? (articleRef.current?.offsetHeight ?? null) : null);
+            }}
           />
         </details>
 

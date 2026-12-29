@@ -205,7 +205,8 @@ export function ChronologyPage({ query }: { query: URLSearchParams }) {
           edades que da Génesis. Las fechas de la era monárquica y del Nuevo Testamento son
           aproximaciones históricas y pueden variar según la escuela cronológica. Toledot las
           ofrece como referencia, no como dogma. El texto bíblico citado pertenece a la
-          Reina-Valera 1909, edición Sonido de Vida (RV-SDV), publicada bajo licencia CC BY 4.0.
+          Reina-Valera 1960 (RVR1960), © 1960 Sociedades Bíblicas en América Latina; renovado
+          © 1988 Sociedades Bíblicas Unidas. Uso privado y personal.
         </p>
       </section>
     </>

@@ -29,7 +29,7 @@ test.describe("Búsqueda de personajes y texto bíblico", () => {
     await expect(page.locator("main")).toContainText("Génesis 5:1");
 
     await page.goto("/buscar?tipo=versiculos&q=misericordia");
-    await expect(page.getByText(/Búsqueda por texto en RV-SDV/)).toBeVisible();
+    await expect(page.getByText(/Búsqueda por texto en RVR1960/)).toBeVisible();
     await expect(page.getByText(/versículos/).first()).toBeVisible();
   });
 

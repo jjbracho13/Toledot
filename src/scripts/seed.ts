@@ -84,7 +84,7 @@ async function main() {
   const { db, rawSql } = await import("../db");
   const schema = await import("../db/schema");
   const { people, citations, marriages, events, verses, BIBLE_VERSION } = schema;
-  const { eq, sql } = await import("drizzle-orm");
+  const { sql } = await import("drizzle-orm");
 
   console.log(`Sembrando ${allPeople.length} personajes y ${allEvents.length} acontecimientos…`);
 
@@ -222,15 +222,15 @@ async function main() {
     ON people USING gin (search_text gin_trgm_ops)
   `;
 
-  // Texto bíblico embebido (RV-SDV, CC BY 4.0). Solo se reinserta si cambia el conteo.
+  // Texto bíblico embebido (RVR1960, uso privado y personal). Solo se reinserta
+  // si cambia el conteo; se eliminan versiones anteriores para no duplicar versículos.
   const bibleRows = getBibleVerseRows();
   const [verseCount] = await db
     .select({ count: sql<number>`count(*)::int` })
-    .from(verses)
-    .where(eq(verses.version, BIBLE_VERSION));
+    .from(verses);
   if (Number(verseCount?.count ?? 0) !== bibleRows.length) {
     await db.transaction(async (tx) => {
-      await tx.delete(verses).where(eq(verses.version, BIBLE_VERSION));
+      await tx.delete(verses);
       for (let i = 0; i < bibleRows.length; i += 1000) {
         await tx.insert(verses).values(bibleRows.slice(i, i + 1000));
       }

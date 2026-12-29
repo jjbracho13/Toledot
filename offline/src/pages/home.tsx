@@ -58,7 +58,7 @@ export function HomePage() {
     {
       href: "/biblia",
       title: "Biblia completa",
-      description: "66 libros y 31 092 versículos para leer y buscar sin conexión.",
+      description: "66 libros y 31 104 versículos para leer y buscar sin conexión.",
       icon: <BookOpen className="size-5" />,
     },
     {

@@ -13,7 +13,7 @@ import { Breadcrumbs, PageHeader, Tag } from "@/components/ui";
 export const metadata: Metadata = {
   title: "La Biblia completa",
   description:
-    "Lee la Biblia completa dentro de Toledot: 66 libros, 1 189 capítulos y 31 092 versículos de la Reina-Valera 1909 (RV-SDV), de Génesis a Apocalipsis, sin anuncios ni enlaces externos.",
+    "Lee la Biblia completa dentro de Toledot: 66 libros, 1 189 capítulos y 31 104 versículos de la Reina-Valera 1960 (RVR1960), de Génesis a Apocalipsis, sin anuncios ni enlaces externos.",
 };
 
 const GROUPS = [

@@ -64,7 +64,7 @@ describe("integridad de la Biblia embebida", () => {
         (sum, book) => sum + book.chapters.reduce((n, chapter) => n + chapter.length, 0),
         0,
       ),
-    ).toBe(31092);
+    ).toBe(31104);
     for (const book of books) {
       expect(book.chapters.length).toBeGreaterThan(0);
       for (const chapter of book.chapters) {

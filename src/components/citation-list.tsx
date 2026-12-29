@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, ChevronDown } from "lucide-react";
-import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL } from "@/lib/bible-meta";
+import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL, BIBLE_VERSION } from "@/lib/bible-meta";
 import { bibleHref } from "@/lib/bible-links";
 import { formatCitation } from "@/lib/utils";
 
@@ -96,7 +96,7 @@ export function CitationList({
                   )}
 
                   <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-muted/70">RV-SDV</span>
+                    <span className="text-[10px] text-muted/70">{BIBLE_VERSION}</span>
                     <Link
                       href={bibleHref(
                         citation.book,

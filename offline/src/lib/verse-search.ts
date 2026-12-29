@@ -85,7 +85,7 @@ function positiveInteger(value: number | undefined): number | undefined {
 /**
  * Equivalente offline de `searchVerses` de la web: referencias, filtros por
  * libro/capítulo/versículo, frase exacta, palabras, erratas y coincidencias
- * aproximadas, todo sobre los 31.092 versículos en memoria.
+ * aproximadas, todo sobre los 31.104 versículos en memoria.
  */
 export function searchVersesOffline(
   bible: Bible,

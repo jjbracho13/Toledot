@@ -17,6 +17,10 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
+# Texto RVR1960 (con derechos de autor): solo uso privado, nunca se publica en git
+/src/data/bible/rvr1960.json.gz
+/src/data/bible/rvr1960-overrides.local.json
+
 # Android: artefactos de compilación y firma local
 /android/build/
 /android/keystore/
