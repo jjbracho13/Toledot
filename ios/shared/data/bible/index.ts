@@ -46,13 +46,19 @@ function loadRaw(): RawBible {
   // outputFileTracingIncludes (ver next.config.ts).
   const candidates = [
     process.env.TOLEDOT_BIBLE_PATH,
+    resolve(process.cwd(), "shared/data/bible/rvr1960.json.gz"),
+    resolve(process.cwd(), "shared/data/bible/rv-sdv.json.gz"),
+    resolve(process.cwd(), "ios/shared/data/bible/rvr1960.json.gz"),
+    resolve(process.cwd(), "ios/shared/data/bible/rv-sdv.json.gz"),
+    resolve(process.cwd(), "src/data/bible/rvr1960.json.gz"),
     resolve(process.cwd(), "src/data/bible/rv-sdv.json.gz"),
+    resolve(process.cwd(), ".next/standalone/src/data/bible/rvr1960.json.gz"),
     resolve(process.cwd(), ".next/standalone/src/data/bible/rv-sdv.json.gz"),
   ].filter((candidate): candidate is string => Boolean(candidate));
   const biblePath = candidates.find((candidate) => existsSync(candidate));
   if (!biblePath) {
     throw new Error(
-      `No se encontró el texto bíblico embebido (rv-sdv.json.gz). Rutas probadas: ${candidates.join(", ")}`,
+      `No se encontró el texto bíblico embebido (rvr1960.json.gz o rv-sdv.json.gz). Rutas probadas: ${candidates.join(", ")}`,
     );
   }
   const compressed = readFileSync(biblePath);

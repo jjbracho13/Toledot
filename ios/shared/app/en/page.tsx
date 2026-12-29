@@ -88,8 +88,7 @@ export default function EnglishLandingPage() {
           ))}
         </div>
         <p className="mt-8 text-xs leading-relaxed text-muted">
-          Scripture text in Toledot: Reina-Valera 1909, Sonido de Vida edition (RV-SDV), CC BY
-          4.0. The interface language is Spanish; English localisation is partial by design.
+          Scripture text in Toledot: Reina-Valera 1960 (RVR1960), © 1960 Sociedades Bíblicas en América Latina; renewed © 1988 Sociedades Bíblicas Unidas. Private personal use only. The interface language is Spanish; English localisation is partial by design.
         </p>
       </section>
     </>

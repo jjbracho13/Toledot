@@ -2,6 +2,10 @@ node_modules/
 dist/
 build/
 public/data/
+
+# Texto RVR1960 (con derechos de autor): solo uso privado, nunca se publica en git
+shared/data/bible/rvr1960.json.gz
+shared/data/bible/rvr1960-overrides.local.json
 native/Resources/web/
 Toledot.xcodeproj/
 DerivedData/

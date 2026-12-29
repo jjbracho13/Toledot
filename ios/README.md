@@ -12,7 +12,7 @@ Android, y los cambios que se hagan aquí no afectan a la web (`src/`) ni a la A
 
 ## Cómo funciona
 
-- La SPA offline (interfaz, genealogías y Biblia RV-SDV completa) se construye con
+- La SPA offline (interfaz, genealogías y Biblia RVR1960 completa) se construye con
   Vite y se empaqueta dentro de la app (`Toledot.app/web/`).
 - La app nativa es un `WKWebView` en Swift que sirve esos archivos desde el esquema
   local `toledot://app/`, sin red, sin servidor y sin permisos de Internet.
@@ -124,7 +124,8 @@ ios/
 │   │   └── Assets.xcassets/              # AppIcon + color de lanzamiento
 │   └── Resources/web/          # Generado por el build; no se versiona
 ├── scripts/
-│   ├── build-bible-data.mjs    # Descomprime la Biblia RV-SDV
+│   ├── build-bible-data.mjs    # Descomprime la Biblia RVR1960 (o RV-SDV como relleno)
+│   ├── import-memorizer-rvr1960.mjs # Convierte memorizer-data/rvr1960 al esquema de Toledot
 │   ├── build-ipa.sh            # Build completo en Mac (compila y empaqueta)
 │   └── package-unsigned-ipa.sh # Empaqueta el .ipa sin firmar
 └── dist/                       # Artefactos generados (ignorados por Git)
@@ -142,7 +143,9 @@ App Store, cámbialo por uno propio antes de subirlo.
 
 ## Notas
 
-- Texto bíblico: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), licencia
-  CC BY 4.0. Se conserva la atribución en la app.
+- Texto bíblico: Reina-Valera 1960 (RVR1960), © 1960 Sociedades Bíblicas en América
+  Latina; renovado © 1988 Sociedades Bíblicas Unidas. Uso estrictamente privado y
+  personal. El archivo `shared/data/bible/rvr1960.json.gz` no se versiona ni se publica;
+  el IPA final debe generar/copiarse solo para uso personal.
 - La app no pide permisos de red, cámara, fotos ni ubicación. Todo el contenido viaja
   dentro del `.ipa`.

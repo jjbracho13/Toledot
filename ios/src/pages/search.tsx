@@ -203,7 +203,7 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
         ? "Filtro por libro, capítulo y versículo"
         : verseSearch?.matchKind === "aproximada"
           ? "Coincidencias aproximadas"
-          : "Búsqueda por texto en RV-SDV";
+          : "Búsqueda por texto en RVR1960";
   const exactPhraseHint =
     verseSearch?.mode === "texto" &&
     verseSearch.matchKind === "exacta" &&
@@ -349,7 +349,7 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
         }
         description={
           tipo === "versiculos"
-            ? "Escribe una referencia como «Juan 3:16», «Apocalipsis 1:7» o «Génesis 5», o busca una palabra o frase en el texto de los 31.092 versículos. No distingue mayúsculas ni acentos."
+            ? "Escribe una referencia como «Juan 3:16», «Apocalipsis 1:7» o «Génesis 5», o busca una palabra o frase en el texto de los 31.104 versículos. No distingue mayúsculas ni acentos."
             : tipo === "todo" && q
               ? "Resultados en personajes y en el texto bíblico. Si buscas una palabra o frase, aquí verás dónde aparece en toda la Biblia."
               : q
@@ -535,7 +535,7 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
                 <h2 className="font-display text-xl font-semibold">Buscar por referencia</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
                   Escribe el libro, el capítulo y, si quieres, los versículos. Toledot abre el
-                  texto Reina-Valera (RV-SDV) y te muestra los versículos encontrados.
+                  texto Reina-Valera 1960 (RVR1960) y te muestra los versículos encontrados.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {["Juan 3:16", "Génesis 5", "1 Samuel 17:4-7", "Mateo 1:1-17", "Salmo 23", "Isaías 53"].map(
@@ -572,8 +572,7 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
                   )}
                 </div>
                 <p className="mt-5 text-xs leading-relaxed text-muted">
-                  Texto bíblico: Reina-Valera 1909, edición Sonido de Vida (RV-SDV), licencia
-                  CC BY 4.0. Las búsquedas de texto libre se muestran paginadas (25 por página);
+                  Texto bíblico: Reina-Valera 1960 (RVR1960), © 1960 Sociedades Bíblicas en América Latina; renovado © 1988 Sociedades Bíblicas Unidas. Uso privado y personal. Las búsquedas de texto libre se muestran paginadas (25 por página);
                   escribe una sola palabra o una frase para encontrar todas sus apariciones.
                 </p>
               </div>

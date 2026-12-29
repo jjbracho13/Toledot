@@ -205,8 +205,8 @@ export default async function ChronologyPage({ searchParams }: Props) {
           patriarcal se calculan a partir de las edades que da Génesis. Las fechas de la
           era monárquica y del Nuevo Testamento son aproximaciones históricas y pueden
           variar según la escuela cronológica. Toledot las ofrece como referencia, no como
-          dogma. El texto bíblico citado pertenece a la Reina-Valera 1909, edición Sonido
-          de Vida (RV-SDV), publicada bajo licencia CC BY 4.0.
+          dogma. El texto bíblico citado pertenece a la Reina-Valera 1960 (RVR1960),
+          © 1960 Sociedades Bíblicas en América Latina; renovado © 1988 Sociedades Bíblicas Unidas. Uso privado y personal.
         </p>
       </section>
     </>

@@ -222,7 +222,7 @@ async function main() {
     ON people USING gin (search_text gin_trgm_ops)
   `;
 
-  // Texto bíblico embebido (RV-SDV, CC BY 4.0). Solo se reinserta si cambia el conteo.
+  // Texto bíblico embebido (RVR1960, uso privado y personal). Solo se reinserta si cambia el conteo.
   const bibleRows = getBibleVerseRows();
   const [verseCount] = await db
     .select({ count: sql<number>`count(*)::int` })
