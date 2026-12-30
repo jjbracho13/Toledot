@@ -234,6 +234,23 @@ test.describe("Biblia integrada", () => {
     await expect(red(5)).toContainText("Yo soy Jesús, a quien tú persigues");
     await expect(page.locator("#v1 .jesus-words")).toHaveCount(0);
 
+    // Fórmulas introductorias y traducciones que también son palabras de Jesús.
+    await page.goto("/biblia/mateo/21");
+    await expect(red(13).first()).toContainText("Escrito está");
+    await page.goto("/biblia/marcos/5");
+    await expect(red(41).last()).toContainText("Niña, a ti te digo, levántate");
+    await page.goto("/biblia/lucas/11");
+    await expect(red(2)).toContainText("Cuando oréis, decid");
+
+    // Hechos 11: la voz del Señor en el recuento de Pedro (paralelo a Hechos 10).
+    await page.goto("/biblia/hechos/11");
+    await expect(red(7)).toContainText("Levántate, Pedro, mata y come");
+    await expect(red(9)).toContainText("Lo que Dios limpió, no lo llames tú común");
+
+    // Apocalipsis 4: la voz como de trompeta que llama a Juan.
+    await page.goto("/biblia/apocalipsis/4");
+    await expect(red(1)).toContainText("Sube acá, y yo te mostraré");
+
     // Apocalipsis 1: el Alfa y la Omega y las palabras de Jesús al final del capítulo.
     await page.goto("/biblia/apocalipsis/1");
     await expect(red(8).first()).toContainText("Yo soy el Alfa y la Omega");
