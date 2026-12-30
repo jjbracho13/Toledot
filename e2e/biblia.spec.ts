@@ -210,4 +210,48 @@ test.describe("Biblia integrada", () => {
     );
     await expect(page.locator('main a[href*="biblegateway"]')).toHaveCount(0);
   });
+
+  test("las palabras de Jesús se muestran en letras rojas", async ({ page }) => {
+    const red = (verse: number) => page.locator(`#v${verse} .jesus-words`);
+
+    // Mateo 5: el Sermón del Monte en rojo, pero no la introducción del narrador.
+    await page.goto("/biblia/mateo/5");
+    await expect(red(3)).toContainText("Bienaventurados los pobres en espíritu");
+    await expect(page.locator("#v1 .jesus-words")).toHaveCount(0);
+    await expect(page.locator("#v2 .jesus-words")).toHaveCount(0);
+
+    // Juan 3:16 y el capítulo 15 completo (incluido en la anotación curada).
+    await page.goto("/biblia/juan/3");
+    await expect(red(16)).toContainText("Porque de tal manera amó Dios al mundo");
+    await expect(page.locator("#v1 .jesus-words")).toHaveCount(0);
+
+    await page.goto("/biblia/juan/15");
+    await expect(red(1)).toContainText("Yo soy la vid verdadera");
+    await expect(red(27)).toContainText("Y vosotros daréis testimonio también");
+
+    // Hechos 9: las palabras del Señor a Saulo, no el relato del narrador.
+    await page.goto("/biblia/hechos/9");
+    await expect(red(5)).toContainText("Yo soy Jesús, a quien tú persigues");
+    await expect(page.locator("#v1 .jesus-words")).toHaveCount(0);
+
+    // Apocalipsis 1: el Alfa y la Omega y las palabras de Jesús al final del capítulo.
+    await page.goto("/biblia/apocalipsis/1");
+    await expect(red(8).first()).toContainText("Yo soy el Alfa y la Omega");
+    await expect(red(8).last()).toContainText("el que es y que era y que ha de venir");
+    await expect(red(17)).toContainText("No temas; yo soy el primero y el último");
+    await expect(page.locator("#v1 .jesus-words")).toHaveCount(0);
+
+    // El filtro de versículos conserva el rojo.
+    await page.goto("/biblia/juan/3?v=16&filtrar=1#v16");
+    await expect(page.locator("article p[data-verse]")).toHaveCount(1);
+    await expect(red(16)).toContainText("Porque de tal manera amó Dios al mundo");
+
+    // El color rojo se adapta al tema oscuro.
+    const lightColor = await red(16).first().evaluate((el) => getComputedStyle(el).color);
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    const darkColor = await red(16).first().evaluate((el) => getComputedStyle(el).color);
+    expect(lightColor).not.toBe(darkColor);
+    expect(lightColor).toBe("rgb(161, 26, 26)");
+    expect(darkColor).toBe("rgb(255, 147, 137)");
+  });
 });

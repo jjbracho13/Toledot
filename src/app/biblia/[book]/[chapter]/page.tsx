@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBibleBooks, type BibleBook } from "@/data/bible";
+import { getBibleBooks, getRedLetterChapter, type BibleBook } from "@/data/bible";
 import {
   BIBLE_ATTRIBUTION,
   BIBLE_LICENSE_URL,
@@ -81,6 +81,7 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
   const books = getBibleBooks();
   const bookIndex = books.findIndex((candidate) => candidate.slug === book.slug);
   const chapterVerses = book.chapters[chapter - 1];
+  const redLetter = getRedLetterChapter(book.order, chapter);
   const { previous, next } = getNeighbors(books, bookIndex, chapter);
   const previousNav = toNavTarget(previous);
   const nextNav = toNavTarget(next);
@@ -202,6 +203,7 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
             book={{ id: book.id, slug: book.slug, name: book.name }}
             chapter={chapter}
             verses={chapterVerses}
+            redLetter={redLetter}
             initialSelected={requestedVerses}
             initialFilter={filterRequested}
             previous={previousNav}

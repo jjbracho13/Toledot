@@ -9,6 +9,7 @@ import {
 } from "react";
 import { BIBLE_VERSION } from "@/lib/bible-meta";
 import { normalizeText } from "@/lib/utils";
+import { redLetterKey, type RedLetterRange } from "@/lib/red-letter";
 import { allPeople } from "@/data";
 
 export type BibleBook = {
@@ -39,6 +40,7 @@ type RawBible = {
   web?: string;
   licencia?: string;
   cita?: string;
+  redLetter?: Record<string, RedLetterRange[]>;
   libros: {
     orden: number;
     id: string;
@@ -66,6 +68,7 @@ export type Bible = {
   totalChapters: number;
   vocabulary: Map<string, number>;
   citedRefs: Set<string>;
+  redLetter: Map<string, RedLetterRange[]>;
 };
 
 export function verseKey(bookName: string, chapter: number, verse: number): string {
@@ -119,6 +122,11 @@ export function buildBible(raw: RawBible): Bible {
     }
   }
 
+  const redLetter = new Map<string, RedLetterRange[]>();
+  for (const [key, ranges] of Object.entries(raw.redLetter ?? {})) {
+    if (Array.isArray(ranges) && ranges.length > 0) redLetter.set(key, ranges);
+  }
+
   const built: Bible = {
     version: BIBLE_VERSION,
     nombre: raw.nombre,
@@ -130,9 +138,24 @@ export function buildBible(raw: RawBible): Bible {
     totalChapters,
     vocabulary,
     citedRefs,
+    redLetter,
   };
   activeBible = built;
   return built;
+}
+
+/** Rangos de letras rojas del capítulo indexados por número de versículo. */
+export function redLetterForChapter(
+  bible: Bible,
+  bookOrder: number,
+  chapter: number,
+): Record<number, RedLetterRange[]> {
+  const result: Record<number, RedLetterRange[]> = {};
+  for (let verse = 1; verse <= 200; verse++) {
+    const ranges = bible.redLetter.get(redLetterKey(bookOrder, chapter, verse));
+    if (ranges) result[verse] = ranges;
+  }
+  return result;
 }
 
 export function findBookByName(bible: Bible, name: string): BibleBook | undefined {

@@ -26,6 +26,7 @@
   --accent: #95671c;
   --accent-soft: #f1e4c4;
   --brick: #8a3a2c;
+  --jesus: #a11a1a;
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
     Georgia, "Times New Roman", serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
@@ -44,6 +45,7 @@
   --accent: #8a5a12;
   --accent-soft: #ead7b0;
   --brick: #8a3a2c;
+  --jesus: #a11a1a;
 }
 
 .dark {
@@ -56,6 +58,7 @@
   --accent: #d6ab60;
   --accent-soft: #2b2418;
   --brick: #d47f6d;
+  --jesus: #ff9389;
 }
 
 @layer base {
@@ -504,4 +507,9 @@ body::before {
 
 .marker-cluster {
   border-radius: 9999px;
+}
+
+/* Palabras de Jesús (letras rojas). */
+.jesus-words {
+  color: var(--jesus);
 }

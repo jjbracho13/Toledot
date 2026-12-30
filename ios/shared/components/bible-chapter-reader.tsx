@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import {
@@ -8,6 +8,7 @@ import {
   BIBLE_LICENSE_URL,
   BIBLE_VERSION,
 } from "@/lib/bible-meta";
+import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
 import {
   bibleVerseSelectionHref,
   formatVerseSelectionLabel,
@@ -26,6 +27,8 @@ type BibleChapterReaderProps = {
   book: ReaderBook;
   chapter: number;
   verses: string[];
+  /** Rangos de palabras de Jesús por número de versículo. */
+  redLetter?: Record<number, RedLetterRange[]>;
   /** Versículos de la URL: selección activa (`&filtrar=1`) o pasaje resaltado. */
   initialSelected: number[];
   initialFilter: boolean;
@@ -42,6 +45,7 @@ export function BibleChapterReader({
   book,
   chapter,
   verses,
+  redLetter,
   initialSelected,
   initialFilter,
   previous,
@@ -204,7 +208,15 @@ export function BibleChapterReader({
                     {verse}
                   </a>
                 </sup>
-                {text}
+                {splitRedLetter(text, redLetter?.[verse]).map((part, index) =>
+                  part.red ? (
+                    <span key={index} className="jesus-words">
+                      {part.text}
+                    </span>
+                  ) : (
+                    <Fragment key={index}>{part.text}</Fragment>
+                  ),
+                )}
               </p>
             );
           })}

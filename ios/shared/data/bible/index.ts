@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 
 import { BIBLE_VERSION } from "@/lib/bible-meta";
+import { type RedLetterRange } from "@/lib/red-letter";
 
 export { BIBLE_VERSION } from "@/lib/bible-meta";
 
@@ -39,6 +40,8 @@ type RawBible = {
 };
 
 let cached: RawBible | null = null;
+let cachedBiblePath: string | null = null;
+let cachedRedLetter: Record<string, RedLetterRange[]> | null = null;
 
 function loadRaw(): RawBible {
   if (cached) return cached;
@@ -62,8 +65,57 @@ function loadRaw(): RawBible {
     );
   }
   const compressed = readFileSync(biblePath);
+  cachedBiblePath = biblePath;
   cached = JSON.parse(gunzipSync(compressed).toString("utf8")) as RawBible;
   return cached;
+}
+
+function loadRedLetterRanges(): Record<string, RedLetterRange[]> {
+  if (cachedRedLetter) return cachedRedLetter;
+  loadRaw();
+  const biblePath = cachedBiblePath ?? "";
+  const isRvr = /(^|[\\/])rvr1960\.json\.gz$/.test(biblePath);
+  const dir = biblePath.replace(/[\\/][^\\/]*$/, "");
+  const candidates = isRvr
+    ? [
+        resolve(dir, "red-letter.rvr1960.local.json"),
+        resolve(process.cwd(), "ios/shared/data/bible/red-letter.rvr1960.local.json"),
+        resolve(process.cwd(), "shared/data/bible/red-letter.rvr1960.local.json"),
+      ]
+    : [
+        resolve(dir, "red-letter.rv-sdv.json"),
+        resolve(process.cwd(), "ios/shared/data/bible/red-letter.rv-sdv.json"),
+        resolve(process.cwd(), "shared/data/bible/red-letter.rv-sdv.json"),
+      ];
+  const rangePath = candidates.find((candidate) => existsSync(candidate));
+  if (!rangePath) {
+    cachedRedLetter = {};
+    return cachedRedLetter;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(rangePath, "utf8")) as {
+      ranges?: Record<string, RedLetterRange[]>;
+    };
+    cachedRedLetter = parsed.ranges ?? {};
+  } catch {
+    cachedRedLetter = {};
+  }
+  return cachedRedLetter;
+}
+
+export function getRedLetterChapter(
+  bookOrder: number,
+  chapter: number,
+): Record<number, RedLetterRange[]> {
+  const ranges = loadRedLetterRanges();
+  const result: Record<number, RedLetterRange[]> = {};
+  const prefix = `${bookOrder}:${chapter}:`;
+  for (const [key, value] of Object.entries(ranges)) {
+    if (!key.startsWith(prefix)) continue;
+    const verse = Number(key.slice(prefix.length));
+    if (Number.isInteger(verse) && verse > 0 && Array.isArray(value)) result[verse] = value;
+  }
+  return result;
 }
 
 export function getBibleBooks(): BibleBook[] {

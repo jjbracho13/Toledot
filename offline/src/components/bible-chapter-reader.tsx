@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL, BIBLE_VERSION } from "@/lib/bible-meta";
@@ -7,6 +7,7 @@ import {
   normalizeVerseSelection,
   serializeVerseSelection,
 } from "@/lib/verse-selection";
+import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
 import { VerseSelector } from "@/components/verse-selector";
 
@@ -16,6 +17,7 @@ type Props = {
   book: ReaderBook;
   chapter: number;
   verses: string[];
+  redLetter?: Record<number, RedLetterRange[]>;
   initialSelected: number[];
   initialFilter: boolean;
   previous: ChapterNavTarget | null;
@@ -27,6 +29,7 @@ export function BibleChapterReader({
   book,
   chapter,
   verses,
+  redLetter,
   initialSelected,
   initialFilter,
   previous,
@@ -218,7 +221,15 @@ export function BibleChapterReader({
                     {verse}
                   </button>
                 </sup>
-                {text}
+                {splitRedLetter(text, redLetter?.[verse]).map((part, index) =>
+                  part.red ? (
+                    <span key={index} className="jesus-words">
+                      {part.text}
+                    </span>
+                  ) : (
+                    <Fragment key={index}>{part.text}</Fragment>
+                  ),
+                )}
               </p>
             );
           })}

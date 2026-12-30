@@ -26,3 +26,6 @@ playwright/.cache/
 /android/keystore/
 /android/app/src/main/assets/www/
 /offline/public/data/
+
+# Rangos de letras rojas de RVR1960 (anotación local, nunca se publica en git)
+/src/data/bible/red-letter.rvr1960.local.json

@@ -12,3 +12,6 @@ DerivedData/
 *.xcarchive
 *.ipa
 .DS_Store
+
+# Rangos de letras rojas de RVR1960 (anotación local, nunca se publica en git)
+shared/data/bible/red-letter.rvr1960.local.json

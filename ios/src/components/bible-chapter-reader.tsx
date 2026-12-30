@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL, BIBLE_VERSION } from "@/lib/bible-meta";
@@ -7,6 +7,7 @@ import {
   normalizeVerseSelection,
   serializeVerseSelection,
 } from "@/lib/verse-selection";
+import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
 import { VerseSelector } from "@/components/verse-selector";
 
@@ -16,6 +17,7 @@ type Props = {
   book: ReaderBook;
   chapter: number;
   verses: string[];
+  redLetter?: Record<number, RedLetterRange[]>;
   initialSelected: number[];
   initialFilter: boolean;
   previous: ChapterNavTarget | null;
@@ -27,6 +29,7 @@ export function BibleChapterReader({
   book,
   chapter,
   verses,
+  redLetter,
   initialSelected,
   initialFilter,
   previous,
@@ -37,6 +40,9 @@ export function BibleChapterReader({
   );
   const mountedRef = useRef(false);
   const skipInitialScrollRef = useRef(true);
+  const interactingRef = useRef(false);
+  const articleRef = useRef<HTMLElement>(null);
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
   const baseHref = `/biblia/${book.slug}/${chapter}`;
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -79,8 +85,9 @@ export function BibleChapterReader({
       skipInitialScrollRef.current = false;
       return;
     }
-    if (!isFiltering) return;
+    if (!isFiltering || interactingRef.current) return;
     const frame = window.requestAnimationFrame(() => {
+      if (interactingRef.current) return;
       const target = document.getElementById(`v${selected[0]}`);
       if (!target) return;
       const rect = target.getBoundingClientRect();
@@ -107,7 +114,12 @@ export function BibleChapterReader({
 
   return (
     <>
-      <article aria-label={`${book.name} ${chapter}`} className="card p-5 md:p-9">
+      <article
+        ref={articleRef}
+        aria-label={`${book.name} ${chapter}`}
+        className="card p-5 md:p-9"
+        style={lockedHeight != null ? { minHeight: lockedHeight } : undefined}
+      >
         <header className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-4">
           <p className="ornament">
             Libro de {book.name} · capítulo {chapter}
@@ -139,6 +151,12 @@ export function BibleChapterReader({
             verseCount={verses.length}
             selected={selected}
             onSelectionChange={setSelected}
+            onInteractingChange={(active) => {
+              interactingRef.current = active;
+              // Evita que el capítulo se encoja bajo el dedo y desplace la rejilla
+              // mientras se arrastra para seleccionar varios versículos.
+              setLockedHeight(active ? (articleRef.current?.offsetHeight ?? null) : null);
+            }}
           />
         </details>
 
@@ -203,7 +221,15 @@ export function BibleChapterReader({
                     {verse}
                   </button>
                 </sup>
-                {text}
+                {splitRedLetter(text, redLetter?.[verse]).map((part, index) =>
+                  part.red ? (
+                    <span key={index} className="jesus-words">
+                      {part.text}
+                    </span>
+                  ) : (
+                    <Fragment key={index}>{part.text}</Fragment>
+                  ),
+                )}
               </p>
             );
           })}

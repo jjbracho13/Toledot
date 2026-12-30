@@ -5,7 +5,7 @@ import { BibleNavigator } from "@/components/bible-navigator";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
 import { Breadcrumbs } from "@/components/ui";
 import { BibleChapterReader } from "../components/bible-chapter-reader";
-import { useBible, type BibleBook } from "../lib/bible";
+import { redLetterForChapter, useBible, type BibleBook } from "../lib/bible";
 import { NotFound } from "../components/shell";
 
 type ChapterRef = { book: BibleBook; chapter: number };
@@ -53,6 +53,7 @@ export function BibleChapterPage({
   const books = bible.books;
   const bookIndex = books.findIndex((candidate) => candidate.slug === book.slug);
   const chapterVerses = book.chapters[chapter - 1];
+  const redLetter = redLetterForChapter(bible, book.order, chapter);
   const { previous, next } = getNeighbors(books, bookIndex, chapter);
   const previousNav = toNavTarget(previous);
   const nextNav = toNavTarget(next);
@@ -160,6 +161,7 @@ export function BibleChapterPage({
             book={{ id: book.id, slug: book.slug, name: book.name }}
             chapter={chapter}
             verses={chapterVerses}
+            redLetter={redLetter}
             initialSelected={requestedVerses}
             initialFilter={filterRequested}
             previous={previousNav}

@@ -21,10 +21,14 @@ const nextConfig: NextConfig = {
     "/**": [
       "./src/data/bible/rvr1960.json.gz",
       "./src/data/bible/rv-sdv.json.gz",
+      "./src/data/bible/red-letter.rv-sdv.json",
+      "./src/data/bible/red-letter.rvr1960.local.json",
     ],
     "/*": [
       "./src/data/bible/rvr1960.json.gz",
       "./src/data/bible/rv-sdv.json.gz",
+      "./src/data/bible/red-letter.rv-sdv.json",
+      "./src/data/bible/red-letter.rvr1960.local.json",
     ],
   },
   poweredByHeader: false,
