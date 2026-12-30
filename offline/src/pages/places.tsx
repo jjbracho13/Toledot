@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MapPin, Navigation } from "lucide-react";
 import { places, type PlaceRegion } from "@/data/places";
-import { CitationList } from "@/components/citation-list";
+import { CitationList } from "../components/citation-list";
 import { Breadcrumbs, PageHeader, Tag } from "@/components/ui";
 import { useBible, versesForCitation } from "../lib/bible";
 import { graph } from "../lib/data";

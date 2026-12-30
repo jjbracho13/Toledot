@@ -18,7 +18,7 @@ import { placesForPerson } from "@/data/places";
 import { formatAge, formatYear, lifespanLabel, yearsRange } from "@/lib/utils";
 import { FavoriteButton } from "../components/favorite-button";
 import { NoteEditor } from "../components/note-editor";
-import { CitationList } from "@/components/citation-list";
+import { CitationList } from "../components/citation-list";
 import { PersonRow } from "@/components/person-card";
 import { AncestorLadder, DescendantOutline } from "@/components/tree-view";
 import { TreeTabs } from "@/components/tree-tabs";

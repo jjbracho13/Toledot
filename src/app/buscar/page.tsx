@@ -9,7 +9,8 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { getBibleBooks } from "@/data/bible";
+import { getBibleBooks, getRedLetterChapter } from "@/data/bible";
+import type { RedLetterRange } from "@/lib/red-letter";
 import {
   getPopularTags,
   listPeople,
@@ -156,6 +157,23 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const highlightQuery = verseSearch?.tokens?.length
     ? verseSearch.tokens.join(" ")
     : q;
+  const bookOrderById = new Map(books.map((book) => [book.id, book.order]));
+  const redLetterCache = new Map<string, Record<number, RedLetterRange[]>>();
+  function redLetterFor(verse: {
+    bookId: string;
+    chapter: number;
+    verse: number;
+  }): RedLetterRange[] | undefined {
+    const order = bookOrderById.get(verse.bookId);
+    if (!order) return undefined;
+    const key = `${order}:${verse.chapter}`;
+    let ranges = redLetterCache.get(key);
+    if (!ranges) {
+      ranges = getRedLetterChapter(order, verse.chapter);
+      redLetterCache.set(key, ranges);
+    }
+    return ranges[verse.verse];
+  }
   const verseMatchLabel =
     verseSearch?.mode === "referencia"
       ? "Referencia reconocida"
@@ -602,11 +620,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                       </div>
                     </div>
                     <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
-                      {verseSearch?.mode === "texto" ? (
-                        <HighlightedText text={verse.text} query={highlightQuery} />
-                      ) : (
-                        verse.text
-                      )}
+                      <HighlightedText
+                        text={verse.text}
+                        query={verseSearch?.mode === "texto" ? highlightQuery : ""}
+                        redLetter={redLetterFor(verse)}
+                      />
                     </p>
                   </li>
                 ))}
@@ -876,11 +894,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                           </div>
                         </div>
                         <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
-                          {verseSearch?.mode === "texto" ? (
-                            <HighlightedText text={verse.text} query={highlightQuery} />
-                          ) : (
-                            verse.text
-                          )}
+                          <HighlightedText
+                            text={verse.text}
+                            query={verseSearch?.mode === "texto" ? highlightQuery : ""}
+                            redLetter={redLetterFor(verse)}
+                          />
                         </p>
                       </li>
                     ))}

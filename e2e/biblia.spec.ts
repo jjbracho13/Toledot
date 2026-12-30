@@ -258,6 +258,21 @@ test.describe("Biblia integrada", () => {
     await expect(red(17)).toContainText("No temas; yo soy el primero y el último");
     await expect(page.locator("#v1 .jesus-words")).toHaveCount(0);
 
+    // Las citas en fichas y planes también muestran las palabras de Jesús en rojo.
+    await page.goto("/persona/felipe-apostol");
+    const filipeCitation = page.locator("details", { hasText: "Juan 14:6" }).first();
+    await filipeCitation.locator("summary").click();
+    await expect(filipeCitation.locator(".jesus-words").first()).toContainText(
+      "Yo soy el camino, y la verdad, y la vida",
+    );
+
+    // Los resultados de búsqueda (por texto o referencia) conservan el rojo.
+    await page.goto("/buscar?tipo=versiculos&q=Juan%2014%3A6");
+    const searchVerse = page.locator("main ol li", { hasText: "Juan 14:6" }).first();
+    await expect(searchVerse.locator(".jesus-words").first()).toContainText(
+      "Yo soy el camino, y la verdad, y la vida",
+    );
+
     // El filtro de versículos conserva el rojo.
     await page.goto("/biblia/juan/3?v=16&filtrar=1#v16");
     await expect(page.locator("article p[data-verse]")).toHaveCount(1);

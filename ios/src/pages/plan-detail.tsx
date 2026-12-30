@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Circle, Compass } from "lucide-react";
 import { studyPlanById, studyPlans } from "@/data/study-plans";
-import { CitationList } from "@/components/citation-list";
+import { CitationList } from "../components/citation-list";
 import { Breadcrumbs, PageHeader, PersonAvatar, Tag } from "@/components/ui";
 import { graph } from "../lib/data";
 import { useBible, versesForCitation } from "../lib/bible";

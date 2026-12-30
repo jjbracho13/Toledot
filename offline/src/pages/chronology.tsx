@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CalendarClock } from "lucide-react";
 import { eraLabel } from "@/lib/utils";
-import { CitationList } from "@/components/citation-list";
+import { CitationList } from "../components/citation-list";
 import { PageHeader, Tag } from "@/components/ui";
 import {
   CHRONOLOGY_SYSTEMS,

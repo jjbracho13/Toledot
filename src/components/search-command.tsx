@@ -25,6 +25,7 @@ type VerseSuggestion = {
   chapter: number;
   verse: number;
   text: string;
+  redLetter?: [number, number][];
 };
 
 type OfflinePerson = Suggestion & { searchText: string };
@@ -540,11 +541,11 @@ export function SearchCommand() {
                                   {verse.book} {verse.chapter}:{verse.verse}
                                 </span>
                                 <span className="mt-0.5 line-clamp-2 block font-display text-sm leading-snug text-fg/90">
-                                  {verseMode === "texto" ? (
-                                    <HighlightedText text={verse.text} query={verseHighlightQuery} />
-                                  ) : (
-                                    verse.text
-                                  )}
+                                  <HighlightedText
+                                    text={verse.text}
+                                    query={verseMode === "texto" ? verseHighlightQuery : ""}
+                                    redLetter={verse.redLetter}
+                                  />
                                 </span>
                               </span>
                               <CornerDownLeft

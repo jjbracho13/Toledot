@@ -1,8 +1,11 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, ChevronDown } from "lucide-react";
 import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL, BIBLE_VERSION } from "@/lib/bible-meta";
 import { bibleHref } from "@/lib/bible-links";
-import { formatCitation } from "@/lib/utils";
+import { formatCitation, normalizeText } from "@/lib/utils";
+import { getBibleBooks, getRedLetterChapter } from "@/data/bible";
+import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
 
 type CitationItem = {
   id: number;
@@ -13,6 +16,28 @@ type CitationItem = {
   note: string | null;
   verses?: { verse: number; text: string }[];
 };
+
+function RedLetterText({
+  text,
+  ranges,
+}: {
+  text: string;
+  ranges?: RedLetterRange[];
+}) {
+  return (
+    <>
+      {splitRedLetter(text, ranges).map((part, index) =>
+        part.red ? (
+          <span key={index} className="jesus-words">
+            {part.text}
+          </span>
+        ) : (
+          <Fragment key={index}>{part.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
 
 export function CitationList({
   citations,
@@ -29,6 +54,26 @@ export function CitationList({
         Este personaje no tiene citas registradas todavía.
       </p>
     );
+  }
+
+  const orderByName = new Map(
+    getBibleBooks().map((book) => [normalizeText(book.name), book.order]),
+  );
+  const chapterCache = new Map<string, Record<number, RedLetterRange[]>>();
+  function redLetterFor(
+    bookName: string,
+    chapterNumber: number,
+    verseNumber: number,
+  ): RedLetterRange[] | undefined {
+    const order = orderByName.get(normalizeText(bookName));
+    if (!order) return undefined;
+    const key = `${order}:${chapterNumber}`;
+    let ranges = chapterCache.get(key);
+    if (!ranges) {
+      ranges = getRedLetterChapter(order, chapterNumber);
+      chapterCache.set(key, ranges);
+    }
+    return ranges[verseNumber];
   }
 
   return (
@@ -66,7 +111,16 @@ export function CitationList({
                     )}
                     {!defaultOpen && firstVerse && (
                       <span className="mt-1 block truncate text-xs italic text-muted/90">
-                        «{firstVerse.text}»
+                        «
+                        <RedLetterText
+                          text={firstVerse.text}
+                          ranges={redLetterFor(
+                            citation.book,
+                            citation.chapter,
+                            firstVerse.verse,
+                          )}
+                        />
+                        »
                       </span>
                     )}
                   </span>
@@ -84,7 +138,14 @@ export function CitationList({
                           <sup className="mr-1 font-sans text-[10px] font-bold text-accent">
                             {verse.verse}
                           </sup>
-                          {verse.text}
+                          <RedLetterText
+                            text={verse.text}
+                            ranges={redLetterFor(
+                              citation.book,
+                              citation.chapter,
+                              verse.verse,
+                            )}
+                          />
                         </p>
                       ))}
                     </div>

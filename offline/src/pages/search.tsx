@@ -18,7 +18,7 @@ import { bibleHref } from "@/lib/bible-links";
 import { SearchFilters } from "../components/search-filters";
 import { SearchHistory, SearchHistoryRecorder } from "../components/search-history";
 import { HeroSearch } from "../components/shell";
-import { useBible, type BibleVerseIndex } from "../lib/bible";
+import { redLetterForChapter, useBible, type BibleVerseIndex } from "../lib/bible";
 import { listPeople, tagCounts } from "../lib/data";
 import { useRouter } from "../lib/router";
 import { searchVersesOffline, type VerseSearchResponse } from "../lib/verse-search";
@@ -45,6 +45,12 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
   const { bible } = useBible();
   const { navigate } = useRouter();
   if (!bible) return null;
+  const activeBible = bible;
+  const redLetterForVerse = (verse: { bookId: string; chapter: number; verse: number }) => {
+    const book = activeBible.books.find((candidate) => candidate.id === verse.bookId);
+    if (!book) return undefined;
+    return redLetterForChapter(activeBible, book.order, verse.chapter)[verse.verse];
+  };
 
   const q = pick(query, "q").trim();
   const books = bible.books;
@@ -328,11 +334,11 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
               </div>
             </div>
             <p className="mt-2 font-display text-base leading-relaxed text-fg/90 md:text-lg">
-              {verseSearch?.mode === "texto" ? (
-                <HighlightedText text={verse.text} query={highlightQuery} />
-              ) : (
-                verse.text
-              )}
+              <HighlightedText
+                text={verse.text}
+                query={verseSearch?.mode === "texto" ? highlightQuery : ""}
+                redLetter={redLetterForVerse(verse)}
+              />
             </p>
           </li>
         ))}

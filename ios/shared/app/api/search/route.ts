@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { searchPeople, searchVerses } from "@/lib/queries";
-import { getBibleBooks } from "@/data/bible";
+import { getBibleBooks, getRedLetterChapter } from "@/data/bible";
 import { parseBibleReference } from "@/lib/bible-reference";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -38,8 +38,10 @@ export async function GET(request: Request) {
       searchPeople(query, { limit: 6 }),
       searchVerses(query, { limit: 6 }),
     ]);
+    const books = getBibleBooks();
+    const orderById = new Map(books.map((book) => [book.id, book.order]));
     const parsedReference =
-      verseSearch.mode === "referencia" ? parseBibleReference(query, getBibleBooks()) : null;
+      verseSearch.mode === "referencia" ? parseBibleReference(query, books) : null;
     return NextResponse.json({
       results: people.map((person) => ({
         id: person.id,
@@ -50,14 +52,18 @@ export async function GET(request: Request) {
         ageAtDeath: person.ageAtDeath,
         ageEstimated: person.ageEstimated,
       })),
-      verses: verseSearch.results.map((verse) => ({
-        book: verse.book,
-        bookId: verse.bookId,
-        testament: verse.testament,
-        chapter: verse.chapter,
-        verse: verse.verse,
-        text: verse.text,
-      })),
+      verses: verseSearch.results.map((verse) => {
+        const order = orderById.get(verse.bookId);
+        return {
+          book: verse.book,
+          bookId: verse.bookId,
+          testament: verse.testament,
+          chapter: verse.chapter,
+          verse: verse.verse,
+          text: verse.text,
+          redLetter: order ? getRedLetterChapter(order, verse.chapter)[verse.verse] : undefined,
+        };
+      }),
       verseTotal: verseSearch.total,
       verseMode: verseSearch.mode,
       verseMatchKind: verseSearch.matchKind,
