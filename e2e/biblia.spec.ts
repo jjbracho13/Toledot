@@ -286,4 +286,38 @@ test.describe("Biblia integrada", () => {
     expect(lightColor).toBe("rgb(161, 26, 26)");
     expect(darkColor).toBe("rgb(255, 147, 137)");
   });
+
+  test("copiar y compartir textos bíblicos por WhatsApp", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
+    // En el lector, la selección de un versículo se copia y se comparte sola.
+    await page.goto("/biblia/juan/14?v=6&filtrar=1#v6");
+    const copyButton = page.getByRole("button", { name: "Copiar versículo" });
+    await copyButton.click();
+    await expect(copyButton).toContainText("Copiado");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "Juan 14:6 (RVR1960)\n\n«Jesús le dijo: Yo soy el camino, y la verdad, y la vida; nadie viene al Padre, sino por mí.»",
+    );
+
+    const whatsapp = page.getByRole("link", { name: "Compartir por WhatsApp" });
+    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+    const href = await whatsapp.getAttribute("href");
+    const sharedText = decodeURIComponent((href ?? "").split("?text=")[1] ?? "");
+    expect(sharedText).toContain("Juan 14:6 (RVR1960)");
+    expect(sharedText).toContain("Yo soy el camino, y la verdad, y la vida");
+
+    // Las citas de las fichas y los resultados de búsqueda ofrecen las mismas acciones.
+    await page.goto("/persona/felipe-apostol");
+    const citation = page.locator("details", { hasText: "Juan 14:6" }).first();
+    await citation.locator("summary").click();
+    await expect(
+      citation.getByRole("link", { name: /Compartir Juan 14:6.*por WhatsApp/ }),
+    ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+
+    await page.goto("/buscar?tipo=versiculos&q=Juan%2014%3A6");
+    const result = page.locator("main ol li", { hasText: "Juan 14:6" }).first();
+    await expect(
+      result.getByRole("link", { name: /Compartir Juan 14:6.*por WhatsApp/ }),
+    ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+  });
 });

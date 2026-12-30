@@ -13,6 +13,8 @@ import {
 import { PersonCard } from "@/components/person-card";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { HighlightedText } from "@/components/highlighted-text";
+import { ShareTextButtons } from "@/components/share-text-buttons";
+import { formatPassageText } from "@/lib/share-text";
 import { parseBibleReference } from "@/lib/bible-reference";
 import { bibleHref } from "@/lib/bible-links";
 import { SearchFilters } from "../components/search-filters";
@@ -320,10 +322,21 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
                 <BookOpenText className="size-3.5" />
                 {verse.book} {verse.chapter}:{verse.verse}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted">
                   {verse.testament === "NT" ? "Nuevo Testamento" : "Antiguo Testamento"}
                 </span>
+                <ShareTextButtons
+                  text={formatPassageText({
+                    bookName: verse.book,
+                    chapter: verse.chapter,
+                    verses: [{ verse: verse.verse, text: verse.text }],
+                  })}
+                  copyLabel="Copiar"
+                  whatsappLabel={`Compartir ${verse.book} ${verse.chapter}:${verse.verse} por WhatsApp`}
+                  compact
+                  className="no-print"
+                />
                 <Link
                   href={bibleHref(verse.book, verse.chapter, verse.verse, verse.verse)}
                   className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-muted transition hover:border-accent/40 hover:text-accent"

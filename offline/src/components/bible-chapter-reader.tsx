@@ -8,6 +8,8 @@ import {
   serializeVerseSelection,
 } from "@/lib/verse-selection";
 import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
+import { ShareTextButtons } from "@/components/share-text-buttons";
+import { formatPassageText } from "@/lib/share-text";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
 import { VerseSelector } from "@/components/verse-selector";
 
@@ -62,6 +64,19 @@ export function BibleChapterReader({
 
   const firstSelected = selected[0] ?? 1;
   const lastSelected = selected[selected.length - 1] ?? firstSelected;
+
+  const shareVerses = useMemo(
+    () =>
+      verses
+        .map((text, index) => ({ verse: index + 1, text }))
+        .filter((row) => !isFiltering || selectedSet.has(row.verse)),
+    [verses, isFiltering, selectedSet],
+  );
+  const shareText = formatPassageText({
+    bookName: book.name,
+    chapter,
+    verses: shareVerses,
+  });
 
   useEffect(() => {
     if (!mountedRef.current) {
@@ -195,6 +210,27 @@ export function BibleChapterReader({
             </div>
           </div>
         )}
+
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-surface-2/30 px-3 py-2">
+          <ShareTextButtons
+            text={shareText}
+            copyLabel={
+              isFiltering
+                ? selected.length === 1
+                  ? "Copiar versículo"
+                  : "Copiar versículos"
+                : "Copiar capítulo"
+            }
+            whatsappLabel="Compartir por WhatsApp"
+            compact
+            className="no-print"
+          />
+          <span className="text-[11px] leading-snug text-muted">
+            {isFiltering
+              ? `Se comparte ${formatVerseSelectionLabel(selected)} de ${book.name} ${chapter}.`
+              : `Se comparte ${book.name} ${chapter} completo; elige versículos para compartir solo una selección.`}
+          </span>
+        </div>
 
         <div className="space-y-1">
           {visibleVerses.map(({ verse, text }) => {

@@ -6,6 +6,8 @@ import { bibleHref } from "@/lib/bible-links";
 import { formatCitation } from "@/lib/utils";
 import { findBookByName, redLetterForChapter, useBible } from "../lib/bible";
 import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
+import { ShareTextButtons } from "@/components/share-text-buttons";
+import { formatPassageText } from "@/lib/share-text";
 
 type CitationItem = {
   id: number;
@@ -83,6 +85,11 @@ export function CitationList({
           const verses = citation.verses ?? [];
           const defaultOpen = verses.length > 0 && verses.length <= 3;
           const firstVerse = verses[0];
+          const shareText = formatPassageText({
+            bookName: citation.book,
+            chapter: citation.chapter,
+            verses,
+          });
 
           return (
             <li key={citation.id}>
@@ -155,22 +162,33 @@ export function CitationList({
                     </p>
                   )}
 
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[10px] text-muted/70">{BIBLE_VERSION}</span>
-                    <Link
-                      href={bibleHref(
-                        citation.book,
-                        citation.chapter,
-                        citation.verseStart,
-                        citation.verseEnd ?? citation.verseStart,
+                    <div className="flex flex-wrap items-center gap-2">
+                      {verses.length > 0 && (
+                        <ShareTextButtons
+                          text={shareText}
+                          compact
+                          copyLabel="Copiar"
+                          whatsappLabel={`Compartir ${reference} por WhatsApp`}
+                          className="no-print"
+                        />
                       )}
-                      prefetch={false}
-                      aria-label={`Leer ${reference} en la Biblia`}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline"
-                    >
-                      Leer en la Biblia
-                      <ArrowRight className="size-3" />
-                    </Link>
+                      <Link
+                        href={bibleHref(
+                          citation.book,
+                          citation.chapter,
+                          citation.verseStart,
+                          citation.verseEnd ?? citation.verseStart,
+                        )}
+                        prefetch={false}
+                        aria-label={`Leer ${reference} en la Biblia`}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline"
+                      >
+                        Leer en la Biblia
+                        <ArrowRight className="size-3" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </details>
