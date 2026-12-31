@@ -200,6 +200,12 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
 
           <BibleChapterReader
             key={`${chapter}:${filterRequested ? "f" : "h"}:${serializeVerseSelection(requestedVerses)}`}
+            books={books.map((item) => ({
+              slug: item.slug,
+              name: item.name,
+              testament: item.testament,
+              chapterCount: item.chapters.length,
+            }))}
             book={{ id: book.id, slug: book.slug, name: book.name }}
             chapter={chapter}
             verses={chapterVerses}

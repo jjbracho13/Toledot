@@ -287,6 +287,42 @@ test.describe("Biblia integrada", () => {
     expect(darkColor).toBe("rgb(255, 147, 137)");
   });
 
+  test("combos de búsqueda rápida cargan libro, capítulo y versículos", async ({ page }) => {
+    await page.goto("/biblia/genesis/1");
+    const bookCombo = page.getByRole("button", { name: "Libro: Génesis" });
+    await expect(bookCombo).toBeVisible();
+    await bookCombo.click();
+    await page.getByRole("link", { name: "Elegir Éxodo", exact: true }).click();
+    await expect(page).toHaveURL(/\/biblia\/exodo\/1$/);
+    await expect(page.getByRole("button", { name: "Libro: Éxodo" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Capítulo: 1" }).click();
+    await page.getByRole("link", { name: "Elegir capítulo 3 de Éxodo", exact: true }).click();
+    await expect(page).toHaveURL(/\/biblia\/exodo\/3$/);
+    await expect(page.getByRole("button", { name: "Capítulo: 3" })).toBeVisible();
+
+    // Al abrir el libro, el multicombo de versículos trae todas las casillas marcadas.
+    const versesCombo = page.getByRole("button", { name: "Versículos: Todos (22)" });
+    await versesCombo.click();
+    const verse1 = page.getByRole("checkbox", { name: "Versículo 1 de Éxodo 3" });
+    await expect(verse1).toBeChecked();
+    await expect(
+      page.getByRole("checkbox", { name: "Versículo 22 de Éxodo 3" }),
+    ).toBeChecked();
+
+    // Desmarcar un versículo filtra la lectura automáticamente.
+    await verse1.uncheck();
+    await expect(page.locator("#v1")).toHaveCount(0);
+    await expect(page.locator("#v2")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Versículos: 21 de 22" })).toBeVisible();
+
+    // Volver a marcar «Todos» restaura el capítulo completo.
+    await page.getByRole("checkbox", { name: "Todos los versículos de Éxodo 3" }).check();
+    await expect(page.locator("#v1")).toBeVisible();
+    await expect(page.locator("#v22")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Versículos: Todos (22)" })).toBeVisible();
+  });
+
   test("copiar y compartir textos bíblicos por WhatsApp", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 

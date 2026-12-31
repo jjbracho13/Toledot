@@ -9,13 +9,19 @@ import {
 } from "@/lib/verse-selection";
 import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
 import { ShareTextButtons } from "@/components/share-text-buttons";
+import { BibleQuickCombo, type QuickBibleBook } from "@/components/bible-quick-combo";
 import { formatPassageText } from "@/lib/share-text";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
 import { VerseSelector } from "@/components/verse-selector";
 
 export type ReaderBook = { id: string; slug: string; name: string };
 
+export type ReaderProps = {
+  books: QuickBibleBook[];
+};
+
 type Props = {
+  books: QuickBibleBook[];
   book: ReaderBook;
   chapter: number;
   verses: string[];
@@ -28,6 +34,7 @@ type Props = {
 
 /** Lector offline de un capítulo con selector de versículos y URL por hash. */
 export function BibleChapterReader({
+  books,
   book,
   chapter,
   verses,
@@ -46,6 +53,7 @@ export function BibleChapterReader({
   const articleRef = useRef<HTMLElement>(null);
   const [lockedHeight, setLockedHeight] = useState<number | null>(null);
   const baseHref = `/biblia/${book.slug}/${chapter}`;
+  const bookChapterCount = books.find((item) => item.slug === book.slug)?.chapterCount ?? 1;
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const initialHighlightSet = useMemo(
@@ -143,6 +151,17 @@ export function BibleChapterReader({
             {BIBLE_VERSION}
           </span>
         </header>
+
+        <BibleQuickCombo
+          books={books}
+          bookSlug={book.slug}
+          bookName={book.name}
+          chapter={chapter}
+          chapterCount={bookChapterCount}
+          verseCount={verses.length}
+          selected={selected}
+          onSelectionChange={setSelected}
+        />
 
         <details
           className="group mb-5 rounded-xl border border-line/70 bg-surface-2/30 px-3.5 py-3"

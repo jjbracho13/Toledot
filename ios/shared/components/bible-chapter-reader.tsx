@@ -16,6 +16,7 @@ import {
 } from "@/lib/verse-selection";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
 import { VerseSelector } from "@/components/verse-selector";
+import { BibleQuickCombo, type QuickBibleBook } from "@/components/bible-quick-combo";
 
 export type ReaderBook = {
   id: string;
@@ -24,6 +25,7 @@ export type ReaderBook = {
 };
 
 type BibleChapterReaderProps = {
+  books: QuickBibleBook[];
   book: ReaderBook;
   chapter: number;
   verses: string[];
@@ -42,6 +44,7 @@ type BibleChapterReaderProps = {
  * y mantiene la URL sincronizada para poder compartir o recargar el pasaje.
  */
 export function BibleChapterReader({
+  books,
   book,
   chapter,
   verses,
@@ -51,6 +54,7 @@ export function BibleChapterReader({
   previous,
   next,
 }: BibleChapterReaderProps) {
+  const bookChapterCount = books.find((item) => item.slug === book.slug)?.chapterCount ?? 1;
   const [selected, setSelected] = useState<number[]>(() =>
     initialFilter ? normalizeVerseSelection(initialSelected) : [],
   );
@@ -122,6 +126,17 @@ export function BibleChapterReader({
             {BIBLE_VERSION}
           </span>
         </header>
+
+        <BibleQuickCombo
+          books={books}
+          bookSlug={book.slug}
+          bookName={book.name}
+          chapter={chapter}
+          chapterCount={bookChapterCount}
+          verseCount={verses.length}
+          selected={selected}
+          onSelectionChange={setSelected}
+        />
 
         <details
           className="group mb-5 rounded-xl border border-line/70 bg-surface-2/30 px-3.5 py-3"
