@@ -237,6 +237,11 @@ export function BibleChapterReader({
             const highlighted = isFiltering
               ? selectedSet.has(verse)
               : initialHighlightSet.has(verse);
+            const verseShareText = formatPassageText({
+              bookName: book.name,
+              chapter,
+              verses: [{ verse, text }],
+            });
             return (
               <p
                 key={verse}
@@ -266,6 +271,14 @@ export function BibleChapterReader({
                     <Fragment key={index}>{part.text}</Fragment>
                   ),
                 )}
+                <ShareTextButtons
+                  text={verseShareText}
+                  copyLabel={`Copiar ${book.name} ${chapter}:${verse}`}
+                  whatsappLabel={`Compartir ${book.name} ${chapter}:${verse} por WhatsApp`}
+                  compact
+                  iconOnly
+                  className="no-print ml-2 inline-flex align-middle"
+                />
               </p>
             );
           })}

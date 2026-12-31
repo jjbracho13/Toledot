@@ -11,12 +11,14 @@ export function ShareTextButtons({
   copyLabel = "Copiar texto",
   whatsappLabel = "Compartir por WhatsApp",
   compact = false,
+  iconOnly = false,
   className = "",
 }: {
   text: string;
   copyLabel?: string;
   whatsappLabel?: string;
   compact?: boolean;
+  iconOnly?: boolean;
   className?: string;
 }) {
   const [status, setStatus] = useState<"idle" | "copied" | "error" | "long-copied">("idle");
@@ -48,9 +50,11 @@ export function ShareTextButtons({
     window.open("https://wa.me/", "_blank", "noopener,noreferrer");
   }
 
-  const sizeClass = compact
-    ? "gap-1 px-2 py-1 text-[11px]"
-    : "gap-1.5 px-2.5 py-2 text-xs";
+  const sizeClass = iconOnly
+    ? "p-1"
+    : compact
+      ? "gap-1 px-2 py-1 text-[11px]"
+      : "gap-1.5 px-2.5 py-2 text-xs";
   const buttonClass = `inline-flex items-center rounded-lg border border-line bg-surface font-semibold text-muted transition hover:border-accent/40 hover:text-accent ${sizeClass}`;
   const copied = status === "copied" || status === "long-copied";
   const copyText =
@@ -69,14 +73,14 @@ export function ShareTextButtons({
         onClick={copy}
         className={buttonClass}
         aria-label={copyLabel}
-        title={copyLabel}
+        title={iconOnly ? copyText : copyLabel}
       >
         {copied && status !== "long-copied" ? (
           <Check className="size-3.5 shrink-0" />
         ) : (
           <Copy className="size-3.5 shrink-0" />
         )}
-        <span>{copyText}</span>
+        {!iconOnly && <span>{copyText}</span>}
       </button>
       <a
         href={whatsappShareUrl(text)}
@@ -88,7 +92,7 @@ export function ShareTextButtons({
         title={whatsappLabel}
       >
         <MessageCircle className="size-3.5 shrink-0" />
-        <span>{compact ? "WhatsApp" : whatsappLabel}</span>
+        {!iconOnly && <span>{compact ? "WhatsApp" : whatsappLabel}</span>}
       </a>
       <span role="status" aria-live="polite" className="sr-only">
         {status === "copied" ? "Texto copiado al portapapeles." : ""}

@@ -306,6 +306,24 @@ test.describe("Biblia integrada", () => {
     expect(sharedText).toContain("Juan 14:6 (RVR1960)");
     expect(sharedText).toContain("Yo soy el camino, y la verdad, y la vida");
 
+    // Cada versículo del libro también permite copiarlo y compartirlo por separado.
+    await page.goto("/biblia/genesis/1");
+    const verseCopy = page.getByRole("button", { name: "Copiar Génesis 1:1", exact: true });
+    await verseCopy.click();
+    await expect(verseCopy).toHaveAttribute("title", "Copiado");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "Génesis 1:1 (RVR1960)\n\n«En el principio creó Dios los cielos y la tierra.»",
+    );
+    const verseWhatsapp = page.getByRole("link", {
+      name: "Compartir Génesis 1:1 por WhatsApp",
+      exact: true,
+    });
+    const verseHref = await verseWhatsapp.getAttribute("href");
+    expect(verseHref).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(decodeURIComponent((verseHref ?? "").split("?text=")[1] ?? "")).toContain(
+      "Génesis 1:1 (RVR1960)",
+    );
+
     // Las citas de las fichas y los resultados de búsqueda ofrecen las mismas acciones.
     await page.goto("/persona/felipe-apostol");
     const citation = page.locator("details", { hasText: "Juan 14:6" }).first();
