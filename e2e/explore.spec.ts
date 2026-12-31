@@ -4,13 +4,27 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
   test("búsqueda de versículos con filtros, resaltado y paginación", async ({ page }) => {
     await page.goto("/buscar?tipo=versiculos");
     await page.getByLabel("Buscar en el texto bíblico").fill("misericordia");
+
+    // Al elegir el testamento, el combo de libros se filtra automáticamente.
+    const bookSelect = page.getByLabel("Filtrar por libro");
+    await expect(bookSelect.locator('option[value="GEN"]')).toHaveCount(1);
+    await page.getByLabel("Filtrar por testamento").selectOption("AT");
+    await expect(page).toHaveURL(/testamento=AT/);
+    await expect(page.getByLabel("Filtrar por libro").locator('option[value="GEN"]')).toHaveCount(1);
+    await expect(page.getByLabel("Filtrar por libro").locator('option[value="JHN"]')).toHaveCount(0);
+
+    // Con Nuevo Testamento solo aparecen sus libros; el libro anterior se limpia.
     await page.getByLabel("Filtrar por testamento").selectOption("NT");
+    await expect(page).toHaveURL(/testamento=NT/);
+    await expect(page.getByLabel("Filtrar por libro")).toHaveValue("");
+    await expect(page.getByLabel("Filtrar por libro").locator('option[value="GEN"]')).toHaveCount(0);
+    await expect(page.getByLabel("Filtrar por libro").locator('option[value="MRK"]')).toHaveCount(1);
     await page.getByLabel("Filtrar por libro").selectOption("ROM");
-    await page.getByRole("button", { name: "Buscar en la Biblia" }).click();
 
     await expect(page).toHaveURL(/tipo=versiculos/);
     await expect(page).toHaveURL(/testamento=NT/);
     await expect(page).toHaveURL(/libro=ROM/);
+    await expect(page.getByRole("button", { name: "Buscar en la Biblia" })).toHaveCount(0);
     await expect(page.locator("main ol > li").first()).toContainText(/ROMANOS 1:31/i);
     await expect(page.locator("main mark").first()).toBeVisible();
     await expect(page.locator("main")).toContainText("Filtros activos:");
@@ -102,15 +116,31 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
   test("filtros por libro, capítulo y versículo acotan la búsqueda bíblica", async ({ page }) => {
     await page.goto("/buscar?tipo=versiculos");
     await page.getByLabel("Buscar en el texto bíblico").fill("vida eterna");
+
+    // Capítulo y versículo son combos dependientes: se llenan según el libro.
+    const chapterSelect = page.getByLabel("Filtrar por capítulo");
+    const verseSelect = page.getByLabel("Filtrar por versículo");
+    await expect(chapterSelect).toBeDisabled();
+    await expect(verseSelect).toBeDisabled();
     await page.getByLabel("Filtrar por libro").selectOption("JHN");
-    await page.getByLabel("Filtrar por capítulo").fill("3");
-    await page.getByLabel("Filtrar por versículo").fill("16");
-    await page.getByRole("button", { name: "Buscar en la Biblia" }).click();
+    await expect(page).toHaveURL(/libro=JHN/);
+    await expect(chapterSelect).toBeEnabled();
+    await expect(chapterSelect.locator('option[value="21"]')).toHaveCount(1);
+    await expect(chapterSelect.locator('option[value="22"]')).toHaveCount(0);
+    await expect(verseSelect).toBeDisabled();
+    await chapterSelect.selectOption("3");
+    await expect(page).toHaveURL(/capitulo=3/);
+    await expect(verseSelect).toBeEnabled();
+    await expect(verseSelect.locator('option[value="36"]')).toHaveCount(1);
+    await expect(verseSelect.locator('option[value="37"]')).toHaveCount(0);
+    await verseSelect.selectOption("16");
+    await expect(page).toHaveURL(/versiculo=16/);
 
     await expect(page).toHaveURL(/tipo=versiculos/);
     await expect(page).toHaveURL(/libro=JHN/);
     await expect(page).toHaveURL(/capitulo=3/);
     await expect(page).toHaveURL(/versiculo=16/);
+    await expect(page.getByRole("button", { name: "Buscar en la Biblia" })).toHaveCount(0);
     await expect(page.locator("main")).toContainText("Filtros activos:");
     await expect(page.locator("main")).toContainText(/capítulo 3 · versículo 16/);
     await expect(page.locator("main ol > li")).toHaveCount(1);

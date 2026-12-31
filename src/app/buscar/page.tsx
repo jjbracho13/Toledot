@@ -27,6 +27,7 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { HeroSearch } from "@/components/hero-search";
 import { HighlightedText } from "@/components/highlighted-text";
 import { ShareTextButtons } from "@/components/share-text-buttons";
+import { BibleVerseSearchForm } from "@/components/bible-verse-search-form";
 import { formatPassageText } from "@/lib/share-text";
 import { parseBibleReference } from "@/lib/bible-reference";
 import { bibleHref } from "@/lib/bible-links";
@@ -64,15 +65,24 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         : undefined) as "relevance" | "name" | "birth" | "longevity" | undefined;
   const validTestament = testament === "AT" || testament === "NT" ? testament : "";
   const bookParam = pick(sp.libro).trim();
-  const validBook = books.some((book) => book.id === bookParam) ? bookParam : "";
+  const requestedBook = books.find((book) => book.id === bookParam);
+  const validBook = requestedBook?.id ?? "";
   const chapterParam = Number.parseInt(pick(sp.capitulo), 10);
   const validChapter =
-    Number.isInteger(chapterParam) && chapterParam >= 1 && chapterParam <= 150
+    requestedBook &&
+    Number.isInteger(chapterParam) &&
+    chapterParam >= 1 &&
+    chapterParam <= requestedBook.chapters.length
       ? chapterParam
       : undefined;
+  const chapterVerses =
+    requestedBook && validChapter ? requestedBook.chapters[validChapter - 1] : undefined;
   const verseParam = Number.parseInt(pick(sp.versiculo), 10);
   const validVerse =
-    Number.isInteger(verseParam) && verseParam >= 1 && verseParam <= 176
+    chapterVerses &&
+    Number.isInteger(verseParam) &&
+    verseParam >= 1 &&
+    verseParam <= chapterVerses.length
       ? verseParam
       : undefined;
   const hasVerseFilters = Boolean(validTestament || validBook || validChapter || validVerse);
@@ -308,114 +318,23 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         </div>
 
         {tipo === "versiculos" ? (
-          <form action="/buscar" method="get" className="card space-y-2 p-3">
-            <input type="hidden" name="tipo" value="versiculos" />
-            <div className="flex flex-col gap-2 md:flex-row md:items-center">
-              <div className="flex flex-1 items-center gap-2 rounded-xl border border-line bg-bg/60 px-3">
-                <BookOpenText className="size-4 shrink-0 text-accent" />
-                <input
-                  type="search"
-                  name="q"
-                  defaultValue={q}
-                  placeholder="Referencia o frase: «Juan 3:16», «pastor», «misericordia»…"
-                  className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted/70"
-                  aria-label="Buscar en el texto bíblico"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  name="testamento"
-                  defaultValue={validTestament}
-                  className="h-10 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none focus:border-accent/50"
-                  aria-label="Filtrar por testamento"
-                >
-                  <option value="">Toda la Biblia</option>
-                  <option value="AT">Antiguo Testamento</option>
-                  <option value="NT">Nuevo Testamento</option>
-                </select>
-                <select
-                  name="libro"
-                  defaultValue={validBook}
-                  className="h-10 max-w-44 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none focus:border-accent/50"
-                  aria-label="Filtrar por libro"
-                >
-                  <option value="">Todos los libros</option>
-                  <optgroup label="Antiguo Testamento">
-                    {books
-                      .filter((book) => book.testament === "AT")
-                      .map((book) => (
-                        <option key={book.id} value={book.id}>
-                          {book.name}
-                        </option>
-                      ))}
-                  </optgroup>
-                  <optgroup label="Nuevo Testamento">
-                    {books
-                      .filter((book) => book.testament === "NT")
-                      .map((book) => (
-                        <option key={book.id} value={book.id}>
-                          {book.name}
-                        </option>
-                      ))}
-                  </optgroup>
-                </select>
-                <input
-                  type="number"
-                  name="capitulo"
-                  inputMode="numeric"
-                  min={1}
-                  max={150}
-                  defaultValue={validChapter ?? ""}
-                  placeholder="Capítulo"
-                  aria-label="Filtrar por capítulo"
-                  className="h-10 w-24 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none placeholder:text-muted/60 focus:border-accent/50"
-                />
-                <input
-                  type="number"
-                  name="versiculo"
-                  inputMode="numeric"
-                  min={1}
-                  max={176}
-                  defaultValue={validVerse ?? ""}
-                  placeholder="Versículo"
-                  aria-label="Filtrar por versículo"
-                  className="h-10 w-24 rounded-xl border border-line bg-surface px-2.5 text-sm outline-none placeholder:text-muted/60 focus:border-accent/50"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white transition hover:brightness-110"
-                >
-                  <Search className="size-4" />
-                  Buscar en la Biblia
-                </button>
-                {(q || verseHasFilters) && (
-                  <a
-                    href="/buscar?tipo=versiculos"
-                    className="grid size-10 place-items-center rounded-xl border border-line text-muted transition hover:text-brick"
-                    aria-label="Limpiar búsqueda y filtros"
-                  >
-                    <X className="size-4" />
-                  </a>
-                )}
-              </div>
-            </div>
-            {verseHasFilters && (
-              <p className="px-1 text-[11px] text-muted">
-                Filtros activos:{" "}
-                <span className="font-semibold text-fg">{activeVerseFilters.join(" · ")}</span>
-                {" · "}
-                <a href={verseFilterResetHref} className="font-semibold text-accent hover:underline">
-                  quitar filtros
-                </a>
-              </p>
-            )}
-            <p className="px-1 text-[11px] text-muted">
-              Acota por <strong className="text-fg">libro</strong>,{" "}
-              <strong className="text-fg">capítulo</strong> y{" "}
-              <strong className="text-fg">versículo</strong>, o deja los campos numéricos vacíos
-              para buscar en todo el texto.
-            </p>
-          </form>
+          <BibleVerseSearchForm
+            key={`${q}|${validTestament}|${validBook}|${validChapter ?? ""}|${validVerse ?? ""}`}
+            books={books.map((book) => ({
+              id: book.id,
+              name: book.name,
+              testament: book.testament,
+              chapters: book.chapters.map((chapter) => chapter.length),
+            }))}
+            q={q}
+            testament={validTestament}
+            bookId={validBook}
+            chapter={validChapter ?? ""}
+            verse={validVerse ?? ""}
+            activeFilters={activeVerseFilters}
+            resetHref={verseFilterResetHref}
+            showReset={Boolean(q || verseHasFilters)}
+          />
         ) : tipo === "todo" ? (
           <div className="max-w-2xl">
             <HeroSearch initialQuery={q} />
