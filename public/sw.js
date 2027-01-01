@@ -7,7 +7,7 @@
  *    en segundo plano (red primero, caché como respaldo).
  */
 
-const VERSION = "toledot-v15";
+const VERSION = "toledot-v16";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";

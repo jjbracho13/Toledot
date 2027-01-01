@@ -31,6 +31,11 @@ import { BibleVerseSearchForm } from "@/components/bible-verse-search-form";
 import { formatPassageText } from "@/lib/share-text";
 import { parseBibleReference } from "@/lib/bible-reference";
 import { bibleHref } from "@/lib/bible-links";
+import {
+  formatChapterFilter,
+  formatVerseFilter,
+  parseNumberList,
+} from "@/lib/verse-filters";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Buscar en la Biblia" };
@@ -66,26 +71,39 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const validTestament = testament === "AT" || testament === "NT" ? testament : "";
   const bookParam = pick(sp.libro).trim();
   const requestedBook = books.find((book) => book.id === bookParam);
-  const validBook = requestedBook?.id ?? "";
-  const chapterParam = Number.parseInt(pick(sp.capitulo), 10);
-  const validChapter =
-    requestedBook &&
-    Number.isInteger(chapterParam) &&
-    chapterParam >= 1 &&
-    chapterParam <= requestedBook.chapters.length
-      ? chapterParam
+  const matchingRequestedBook =
+    requestedBook && (!validTestament || requestedBook.testament === validTestament)
+      ? requestedBook
       : undefined;
-  const chapterVerses =
-    requestedBook && validChapter ? requestedBook.chapters[validChapter - 1] : undefined;
-  const verseParam = Number.parseInt(pick(sp.versiculo), 10);
-  const validVerse =
-    chapterVerses &&
-    Number.isInteger(verseParam) &&
-    verseParam >= 1 &&
-    verseParam <= chapterVerses.length
-      ? verseParam
-      : undefined;
-  const hasVerseFilters = Boolean(validTestament || validBook || validChapter || validVerse);
+  // Los combos nunca quedan vacíos: si falta el libro se usa el primero del
+  // testamento elegido, y capítulo/versículo parten siempre de 1.
+  const defaultBook = books.find(
+    (book) => book.id === (validTestament === "NT" ? "MAT" : "GEN"),
+  )!;
+  const effectiveBook = matchingRequestedBook ?? defaultBook;
+  const requestedChapters = parseNumberList(pick(sp.capitulo));
+  const validChapters = requestedChapters.length
+    ? requestedChapters.filter(
+        (chapter) => chapter <= effectiveBook.chapters.length,
+      )
+    : [];
+  const displayChapters = validChapters.length > 0 ? validChapters : [1];
+  const maxChapterVerses = Math.max(
+    ...displayChapters.map(
+      (chapter) => effectiveBook.chapters[chapter - 1]?.length ?? 0,
+    ),
+  );
+  const requestedVerses = parseNumberList(pick(sp.versiculo));
+  const validVerses = requestedVerses.length
+    ? requestedVerses.filter((verse) => verse <= maxChapterVerses)
+    : [];
+  const displayVerses = validVerses.length > 0 ? validVerses : [1];
+  const hasExplicitVerseFilters = Boolean(
+    validTestament ||
+      matchingRequestedBook ||
+      validChapters.length ||
+      validVerses.length,
+  );
   // Sin pestaña explícita: si es una referencia bíblica o hay filtros de
   // libro/capítulo/versículo se abre el texto; si es una palabra o frase se
   // buscan personajes y versículos a la vez.
@@ -98,21 +116,32 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           ? referenceQuery
             ? "versiculos"
             : "todo"
-          : hasVerseFilters
+          : hasExplicitVerseFilters
             ? "versiculos"
             : "todo";
   const historyTipo: "personajes" | "versiculos" =
     tipo === "versiculos" ? "versiculos" : "personajes";
   let versePage = Math.max(1, Number.parseInt(pick(sp.pagina) || "1", 10) || 1);
-  const verseFilters: VerseSearchOptions = {
-    testament:
-      tipo === "versiculos" && (validTestament === "AT" || validTestament === "NT")
-        ? validTestament
-        : undefined,
-    bookId: tipo === "versiculos" ? validBook || undefined : undefined,
-    chapter: tipo === "versiculos" ? validChapter : undefined,
-    verse: tipo === "versiculos" ? validVerse : undefined,
-  };
+  // Con texto libre y sin filtros explícitos se busca en toda la Biblia; los
+  // combos muestran sus valores por defecto (Génesis 1:1) sin recortar la
+  // búsqueda. Sin texto, los valores por defecto sí se aplican y se muestra
+  // Génesis 1:1 (o Mateo 1:1 para el Nuevo Testamento).
+  const verseFilters: VerseSearchOptions =
+    tipo === "versiculos"
+      ? q
+        ? {
+            testament: validTestament || undefined,
+            bookId: matchingRequestedBook?.id,
+            chapters: validChapters.length ? validChapters : undefined,
+            verses: validVerses.length ? validVerses : undefined,
+          }
+        : {
+            testament: validTestament || undefined,
+            bookId: effectiveBook.id,
+            chapters: displayChapters,
+            verses: displayVerses,
+          }
+      : {};
 
   const [results, initialVerseSearch, popularTags] = await Promise.all([
     (tipo === "personajes" || tipo === "todo") && q
@@ -126,7 +155,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           limit: tipo === "todo" ? 12 : 80,
         })
       : Promise.resolve([]),
-    (tipo === "versiculos" && (q || hasVerseFilters)) || (tipo === "todo" && q)
+    (tipo === "versiculos" || (tipo === "todo" && q))
       ? searchVerses(q, {
           limit: tipo === "todo" ? 6 : VERSE_PAGE_SIZE,
           offset: tipo === "todo" ? 0 : (versePage - 1) * VERSE_PAGE_SIZE,
@@ -154,18 +183,21 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const verseResults = verseSearch?.results ?? [];
   const verseTotal = verseSearch?.total ?? 0;
   const verseTotalPages = Math.max(1, Math.ceil(verseTotal / VERSE_PAGE_SIZE));
-  const verseHasFilters = hasVerseFilters;
-  const activeBook = books.find((book) => book.id === validBook);
-  const activeVerseFilters = [
-    validTestament === "AT"
-      ? "Antiguo Testamento"
-      : validTestament === "NT"
-        ? "Nuevo Testamento"
-        : "",
-    activeBook?.name ?? "",
-    validChapter ? `capítulo ${validChapter}` : "",
-    validVerse ? `versículo ${validVerse}` : "",
-  ].filter(Boolean);
+  const verseHasFilters = hasExplicitVerseFilters || !q;
+  const activeBook = effectiveBook;
+  const activeVerseFilters =
+    tipo === "versiculos" && (!q || hasExplicitVerseFilters)
+      ? [
+          validTestament === "AT"
+            ? "Antiguo Testamento"
+            : validTestament === "NT"
+              ? "Nuevo Testamento"
+              : "",
+          activeBook.name,
+          formatChapterFilter(displayChapters),
+          formatVerseFilter(displayVerses),
+        ].filter(Boolean)
+      : [];
   const highlightQuery = verseSearch?.tokens?.length
     ? verseSearch.tokens.join(" ")
     : q;
@@ -210,12 +242,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
     if (q) params.set("q", q);
     if (validTestament) params.set("testamento", validTestament);
     params.set("libro", bookId);
-    if (validChapter) params.set("capitulo", String(validChapter));
-    if (validVerse) params.set("versiculo", String(validVerse));
+    if (validChapters.length) params.set("capitulo", validChapters.join(","));
+    if (validVerses.length) params.set("versiculo", validVerses.join(","));
     return `/buscar?${params.toString()}`;
   };
   const bookFacetsNav =
-    bookFacets.length > 1 && !validBook ? (
+    bookFacets.length > 1 && !matchingRequestedBook ? (
       <div className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
         <span className="font-semibold text-fg">Libros con coincidencias:</span>
         {bookFacets.map((facet) => (
@@ -257,9 +289,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
     const params = new URLSearchParams({ tipo: "versiculos" });
     if (q) params.set("q", q);
     if (validTestament) params.set("testamento", validTestament);
-    if (validBook) params.set("libro", validBook);
-    if (validChapter) params.set("capitulo", String(validChapter));
-    if (validVerse) params.set("versiculo", String(validVerse));
+    if (matchingRequestedBook) params.set("libro", matchingRequestedBook.id);
+    if (validChapters.length) params.set("capitulo", validChapters.join(","));
+    if (validVerses.length) params.set("versiculo", validVerses.join(","));
     if (page > 1) params.set("pagina", String(page));
     return `/buscar?${params.toString()}`;
   };
@@ -319,7 +351,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
 
         {tipo === "versiculos" ? (
           <BibleVerseSearchForm
-            key={`${q}|${validTestament}|${validBook}|${validChapter ?? ""}|${validVerse ?? ""}`}
             books={books.map((book) => ({
               id: book.id,
               name: book.name,
@@ -328,9 +359,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
             }))}
             q={q}
             testament={validTestament}
-            bookId={validBook}
-            chapter={validChapter ?? ""}
-            verse={validVerse ?? ""}
+            bookId={effectiveBook.id}
+            chapters={displayChapters}
+            verses={displayVerses}
+            filtersExplicit={hasExplicitVerseFilters}
             activeFilters={activeVerseFilters}
             resetHref={verseFilterResetHref}
             showReset={Boolean(q || verseHasFilters)}

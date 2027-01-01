@@ -174,8 +174,8 @@ export type BibleSearchOutcome = {
 export type BibleSearchFilters = {
   testament?: string;
   bookId?: string;
-  chapter?: number;
-  verse?: number;
+  chapters?: number[];
+  verses?: number[];
   limit?: number;
   offset?: number;
 };
@@ -183,8 +183,8 @@ export type BibleSearchFilters = {
 function matchesFilters(verse: BibleVerseIndex, filters: BibleSearchFilters): boolean {
   if (filters.testament && verse.book.testament !== filters.testament) return false;
   if (filters.bookId && verse.book.id !== filters.bookId) return false;
-  if (filters.chapter != null && verse.chapter !== filters.chapter) return false;
-  if (filters.verse != null && verse.verse !== filters.verse) return false;
+  if (filters.chapters?.length && !filters.chapters.includes(verse.chapter)) return false;
+  if (filters.verses?.length && !filters.verses.includes(verse.verse)) return false;
   return true;
 }
 
@@ -218,7 +218,12 @@ export function searchBible(
   const filteredVerses = bible.verses.filter((verse) => matchesFilters(verse, filters));
 
   if (tokens.length === 0) {
-    if (!filters.testament && !filters.bookId && filters.chapter == null && filters.verse == null) {
+    if (
+      !filters.testament &&
+      !filters.bookId &&
+      !filters.chapters?.length &&
+      !filters.verses?.length
+    ) {
       return {
         mode: "vacio",
         parsed: null,

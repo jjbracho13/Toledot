@@ -5,6 +5,7 @@ import { db, citations, events, marriages, people, verses, type BibleVerse, type
 import type { BibleBook } from "@/data/bible";
 import { escapeLike, normalizeText } from "@/lib/utils";
 import { parseBibleReference } from "@/lib/bible-reference";
+import { formatNumberList } from "@/lib/verse-filters";
 import { buildVocabulary, correctTokens, editDistance, maxFuzzyEdits } from "@/lib/fuzzy";
 import {
   stripQuoteWrappers,
@@ -673,8 +674,10 @@ export type VerseSearchOptions = {
   offset?: number;
   testament?: "AT" | "NT";
   bookId?: string;
-  chapter?: number;
-  verse?: number;
+  /** Capítulos seleccionados (1-based). Si está vacío, no limita por capítulo. */
+  chapters?: number[];
+  /** Versículos seleccionados (1-based). Si está vacío, no limita por versículo. */
+  verses?: number[];
 };
 
 export type VerseSearchResponse = {
@@ -798,9 +801,14 @@ export async function searchVerses(
   const offset = Math.max(0, opts.offset ?? 0);
   const cleanQuery = stripQuoteWrappers(query);
   const tokens = verseSearchTokens(cleanQuery);
-  const chapter = positiveInteger(opts.chapter);
-  const verse = positiveInteger(opts.verse);
-  const hasFilters = Boolean(opts.testament || opts.bookId || chapter || verse);
+  const selectedChapters = (opts.chapters ?? []).filter((value) => positiveInteger(value));
+  const selectedVerses = (opts.verses ?? []).filter((value) => positiveInteger(value));
+  const hasFilters = Boolean(
+    opts.testament ||
+      opts.bookId ||
+      selectedChapters.length > 0 ||
+      selectedVerses.length > 0,
+  );
   const hasQuery = cleanQuery.length >= 2 && tokens.length > 0;
   const empty = (): VerseSearchResponse => ({
     mode: "texto",
@@ -820,8 +828,8 @@ export async function searchVerses(
   const baseFilters: SQL[] = [];
   if (opts.testament) baseFilters.push(eq(verses.testament, opts.testament));
   if (opts.bookId) baseFilters.push(eq(verses.bookId, opts.bookId));
-  if (chapter) baseFilters.push(eq(verses.chapter, chapter));
-  if (verse) baseFilters.push(eq(verses.verse, verse));
+  if (selectedChapters.length > 0) baseFilters.push(inArray(verses.chapter, selectedChapters));
+  if (selectedVerses.length > 0) baseFilters.push(inArray(verses.verse, selectedVerses));
 
   function toResult(row: {
     book: string;
@@ -1000,8 +1008,8 @@ export async function searchVerses(
           (row) =>
             (!opts.testament || row.testament === opts.testament) &&
             (!opts.bookId || row.bookId === opts.bookId) &&
-            (!chapter || row.chapter === chapter) &&
-            (!verse || row.verse === verse),
+            (selectedChapters.length === 0 || selectedChapters.includes(row.chapter)) &&
+            (selectedVerses.length === 0 || selectedVerses.includes(row.verse)),
         );
         const reference =
           parsed.verseStart != null
@@ -1028,10 +1036,12 @@ export async function searchVerses(
       ? books.find((candidate) => candidate.id === opts.bookId)
       : undefined;
     const reference = filteredBook
-      ? `${filteredBook.name}${chapter ? ` ${chapter}${verse ? `:${verse}` : ""}` : ""}`
-      : chapter
-        ? `Capítulo ${chapter}${verse ? `, versículo ${verse}` : ""}`
-        : undefined;
+      ? `${filteredBook.name}${selectedChapters.length > 0 ? ` ${formatNumberList(selectedChapters)}` : ""}${selectedVerses.length > 0 ? `:${formatNumberList(selectedVerses)}` : ""}`
+      : selectedChapters.length > 0
+        ? `${selectedChapters.length === 1 ? "Capítulo" : "Capítulos"} ${formatNumberList(selectedChapters)}${selectedVerses.length > 0 ? `, ${selectedVerses.length === 1 ? "versículo" : "versículos"} ${formatNumberList(selectedVerses)}` : ""}`
+        : selectedVerses.length > 0
+          ? `${selectedVerses.length === 1 ? "Versículo" : "Versículos"} ${formatNumberList(selectedVerses)}`
+          : undefined;
     return {
       mode: "filtro",
       matchKind: "filtro",

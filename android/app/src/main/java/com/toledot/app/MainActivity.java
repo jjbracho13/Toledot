@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "appassets.androidplatform.net";
     private static final String APP_START_URL = "https://" + APP_HOST + "/index.html";
     private static final String ASSET_ROOT = "www";
-    private static final String UA_SUFFIX = " ToledotAndroid/1.4.7";
+    private static final String UA_SUFFIX = " ToledotAndroid/1.4.8";
 
     private static final int MENU_RELOAD = 1;
     private static final int MENU_HOME = 2;
@@ -530,7 +530,7 @@ public class MainActivity extends Activity {
 
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
-                .setTitle("Toledot 1.4.7")
+                .setTitle("Toledot 1.4.8")
                 .setMessage(
                         "Genealogías, cronología y texto bíblico RVR1960 funcionando sin conexión "
                                 + "dentro de este teléfono.\n\n"

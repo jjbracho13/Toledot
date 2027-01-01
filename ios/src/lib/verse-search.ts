@@ -1,5 +1,6 @@
 import { parseBibleReference } from "@/lib/bible-reference";
 import { stripQuoteWrappers, verseSearchTokens } from "@/lib/search-query";
+import { formatNumberList } from "@/lib/verse-filters";
 import type { Bible, BibleBook, BibleVerseIndex } from "./bible";
 import { searchBible } from "./search";
 
@@ -22,8 +23,8 @@ export type VerseSearchOptions = {
   offset?: number;
   testament?: "AT" | "NT";
   bookId?: string;
-  chapter?: number;
-  verse?: number;
+  chapters?: number[];
+  verses?: number[];
 };
 
 export type VerseSearchResponse = {
@@ -54,8 +55,8 @@ function toResult(verse: BibleVerseIndex): VerseSearchResult {
 function matchesFilters(verse: BibleVerseIndex, opts: VerseSearchOptions): boolean {
   if (opts.testament && verse.book.testament !== opts.testament) return false;
   if (opts.bookId && verse.book.id !== opts.bookId) return false;
-  if (opts.chapter && verse.chapter !== opts.chapter) return false;
-  if (opts.verse && verse.verse !== opts.verse) return false;
+  if (opts.chapters?.length && !opts.chapters.includes(verse.chapter)) return false;
+  if (opts.verses?.length && !opts.verses.includes(verse.verse)) return false;
   return true;
 }
 
@@ -96,15 +97,20 @@ export function searchVersesOffline(
   const offset = Math.max(0, options.offset ?? 0);
   const cleanQuery = stripQuoteWrappers(query);
   const tokens = verseSearchTokens(cleanQuery);
-  const chapter = positiveInteger(options.chapter);
-  const verse = positiveInteger(options.verse);
+  const chapters = (options.chapters ?? []).filter((value) => positiveInteger(value));
+  const verses = (options.verses ?? []).filter((value) => positiveInteger(value));
   const opts: VerseSearchOptions = {
     testament: options.testament,
     bookId: options.bookId || undefined,
-    chapter,
-    verse,
+    chapters,
+    verses,
   };
-  const hasFilters = Boolean(opts.testament || opts.bookId || chapter || verse);
+  const hasFilters = Boolean(
+    opts.testament ||
+      opts.bookId ||
+      chapters.length > 0 ||
+      verses.length > 0,
+  );
   const hasQuery = cleanQuery.length >= 2 && tokens.length > 0;
   const empty = (): VerseSearchResponse => ({
     mode: "texto",
@@ -149,8 +155,8 @@ export function searchVersesOffline(
           (row) =>
             (!opts.testament || row.testament === opts.testament) &&
             (!opts.bookId || row.bookId === opts.bookId) &&
-            (!chapter || row.chapter === chapter) &&
-            (!verse || row.verse === verse),
+            (chapters.length === 0 || chapters.includes(row.chapter)) &&
+            (verses.length === 0 || verses.includes(row.verse)),
         );
         const reference =
           parsed.verseStart != null
@@ -177,10 +183,12 @@ export function searchVersesOffline(
       ? bible.books.find((book) => book.id === opts.bookId)
       : undefined;
     const reference = filteredBook
-      ? `${filteredBook.name}${chapter ? ` ${chapter}${verse ? `:${verse}` : ""}` : ""}`
-      : chapter
-        ? `Capítulo ${chapter}${verse ? `, versículo ${verse}` : ""}`
-        : undefined;
+      ? `${filteredBook.name}${chapters.length > 0 ? ` ${formatNumberList(chapters)}` : ""}${verses.length > 0 ? `:${formatNumberList(verses)}` : ""}`
+      : chapters.length > 0
+        ? `${chapters.length === 1 ? "Capítulo" : "Capítulos"} ${formatNumberList(chapters)}${verses.length > 0 ? `, ${verses.length === 1 ? "versículo" : "versículos"} ${formatNumberList(verses)}` : ""}`
+        : verses.length > 0
+          ? `${verses.length === 1 ? "Versículo" : "Versículos"} ${formatNumberList(verses)}`
+          : undefined;
     return {
       mode: "filtro",
       matchKind: "filtro",
@@ -200,8 +208,8 @@ export function searchVersesOffline(
     {
       testament: opts.testament,
       bookId: opts.bookId,
-      chapter,
-      verse,
+      chapters,
+      verses,
       limit: 100000,
       offset: 0,
     },

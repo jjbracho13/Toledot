@@ -5,33 +5,43 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await page.goto("/buscar?tipo=versiculos");
     await page.getByLabel("Buscar en el texto bíblico").fill("misericordia");
 
-    // Al elegir el testamento, el combo de libros se filtra automáticamente.
+    // Al elegir el testamento, el combo de libros se filtra automáticamente y
+    // los demás combos se reposicionan en el primer libro, capítulo y versículo.
     const bookSelect = page.getByLabel("Filtrar por libro");
+    await expect(bookSelect).toHaveValue("GEN");
     await expect(bookSelect.locator('option[value="GEN"]')).toHaveCount(1);
     await page.getByLabel("Filtrar por testamento").selectOption("AT");
     await expect(page).toHaveURL(/testamento=AT/);
-    await expect(page.getByLabel("Filtrar por libro").locator('option[value="GEN"]')).toHaveCount(1);
-    await expect(page.getByLabel("Filtrar por libro").locator('option[value="JHN"]')).toHaveCount(0);
+    await expect(bookSelect).toHaveValue("GEN");
+    await expect(bookSelect.locator('option[value="GEN"]')).toHaveCount(1);
+    await expect(bookSelect.locator('option[value="JHN"]')).toHaveCount(0);
 
-    // Con Nuevo Testamento solo aparecen sus libros; el libro anterior se limpia.
+    // Con Nuevo Testamento solo aparecen sus libros y el combo salta a Mateo 1:1.
     await page.getByLabel("Filtrar por testamento").selectOption("NT");
     await expect(page).toHaveURL(/testamento=NT/);
-    await expect(page.getByLabel("Filtrar por libro")).toHaveValue("");
-    await expect(page.getByLabel("Filtrar por libro").locator('option[value="GEN"]')).toHaveCount(0);
-    await expect(page.getByLabel("Filtrar por libro").locator('option[value="MRK"]')).toHaveCount(1);
+    await expect(page).toHaveURL(/libro=MAT/);
+    await expect(page).toHaveURL(/capitulo=1/);
+    await expect(page).toHaveURL(/versiculo=1/);
+    await expect(bookSelect).toHaveValue("MAT");
+    await expect(bookSelect.locator('option[value="GEN"]')).toHaveCount(0);
+    await expect(bookSelect.locator('option[value="MRK"]')).toHaveCount(1);
     await page.getByLabel("Filtrar por libro").selectOption("ROM");
 
     await expect(page).toHaveURL(/tipo=versiculos/);
     await expect(page).toHaveURL(/testamento=NT/);
     await expect(page).toHaveURL(/libro=ROM/);
+    await expect(page).toHaveURL(/capitulo=1/);
+    await expect(page).toHaveURL(/versiculo=1/);
     await expect(page.getByRole("button", { name: "Buscar en la Biblia" })).toHaveCount(0);
-    await expect(page.locator("main ol > li").first()).toContainText(/ROMANOS 1:31/i);
-    await expect(page.locator("main mark").first()).toBeVisible();
     await expect(page.locator("main")).toContainText("Filtros activos:");
-    await expect(page.locator("main")).toContainText(/11\s+versículos/);
+    await expect(page.locator("main")).toContainText(
+      "Nuevo Testamento · Romanos · capítulo 1 · versículo 1",
+    );
 
-    await page.getByRole("link", { name: "quitar filtros" }).click();
+    // Al quitar los filtros, la búsqueda de texto vuelve a toda la Biblia.
+    await page.getByRole("link", { name: "quitar filtros", exact: true }).click();
     await expect(page).not.toHaveURL(/testamento=NT/);
+    await expect(page.locator("main mark").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Siguiente" })).toBeVisible();
     await page.getByRole("link", { name: "Siguiente" }).click();
     await expect(page).toHaveURL(/pagina=2/);
@@ -117,23 +127,28 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await page.goto("/buscar?tipo=versiculos");
     await page.getByLabel("Buscar en el texto bíblico").fill("vida eterna");
 
-    // Capítulo y versículo son combos dependientes: se llenan según el libro.
-    const chapterSelect = page.getByLabel("Filtrar por capítulo");
-    const verseSelect = page.getByLabel("Filtrar por versículo");
-    await expect(chapterSelect).toBeDisabled();
-    await expect(verseSelect).toBeDisabled();
+    // Los selectores parten con Génesis 1:1 y se actualizan en cascada.
+    const chapterTrigger = page.getByRole("button", { name: "Filtrar por capítulo" });
+    const verseTrigger = page.getByRole("button", { name: "Filtrar por versículo" });
+    await expect(chapterTrigger).toBeEnabled();
+    await expect(verseTrigger).toBeEnabled();
+    await expect(chapterTrigger).toHaveText("1");
+    await expect(verseTrigger).toHaveText("1");
     await page.getByLabel("Filtrar por libro").selectOption("JHN");
     await expect(page).toHaveURL(/libro=JHN/);
-    await expect(chapterSelect).toBeEnabled();
-    await expect(chapterSelect.locator('option[value="21"]')).toHaveCount(1);
-    await expect(chapterSelect.locator('option[value="22"]')).toHaveCount(0);
-    await expect(verseSelect).toBeDisabled();
-    await chapterSelect.selectOption("3");
+    await expect(page).toHaveURL(/capitulo=1/);
+    await expect(page).toHaveURL(/versiculo=1/);
+    await expect(chapterTrigger).toBeEnabled();
+    await chapterTrigger.click();
+    await expect(page.getByRole("button", { name: "Capítulo 21", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Capítulo 22", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Capítulo 3", exact: true }).click();
     await expect(page).toHaveURL(/capitulo=3/);
-    await expect(verseSelect).toBeEnabled();
-    await expect(verseSelect.locator('option[value="36"]')).toHaveCount(1);
-    await expect(verseSelect.locator('option[value="37"]')).toHaveCount(0);
-    await verseSelect.selectOption("16");
+    await expect(verseTrigger).toBeEnabled();
+    await verseTrigger.click();
+    await expect(page.getByRole("button", { name: "Versículo 36", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Versículo 37", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Versículo 16", exact: true }).click();
     await expect(page).toHaveURL(/versiculo=16/);
 
     await expect(page).toHaveURL(/tipo=versiculos/);
@@ -154,6 +169,139 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await expect(page.locator("main ol > li").first()).toContainText("Juan 3:16");
     await expect(page.locator("main ol > li").first()).toContainText(
       /Porque de tal manera amó Dios/i,
+    );
+  });
+
+  test("los combos arrancan completos y se reposicionan al cambiar de testamento", async ({
+    page,
+  }) => {
+    await page.goto("/buscar?tipo=versiculos");
+    const bookSelect = page.getByLabel("Filtrar por libro");
+    const testamentSelect = page.getByLabel("Filtrar por testamento");
+    const chapterTrigger = page.getByRole("button", { name: "Filtrar por capítulo" });
+    const verseTrigger = page.getByRole("button", { name: "Filtrar por versículo" });
+
+    // Estado inicial: Toda la Biblia, Génesis, capítulo 1, versículo 1.
+    await expect(testamentSelect).toHaveValue("");
+    await expect(bookSelect).toHaveValue("GEN");
+    await expect(bookSelect.locator('option[value=""]')).toHaveCount(0);
+    await expect(bookSelect).not.toContainText("Elige un libro");
+    await expect(chapterTrigger).toHaveText("1");
+    await expect(verseTrigger).toHaveText("1");
+    await expect(page.locator("main")).toContainText("Génesis 1:1");
+    await expect(page.locator("main")).toContainText(
+      "Génesis · capítulo 1 · versículo 1",
+    );
+
+    // Nuevo Testamento: Mateo 1:1.
+    await testamentSelect.selectOption("NT");
+    await expect(page).toHaveURL(/testamento=NT/);
+    await expect(page).toHaveURL(/libro=MAT/);
+    await expect(page).toHaveURL(/capitulo=1/);
+    await expect(page).toHaveURL(/versiculo=1/);
+    await expect(bookSelect).toHaveValue("MAT");
+    await expect(chapterTrigger).toHaveText("1");
+    await expect(verseTrigger).toHaveText("1");
+    await expect(page.locator("main")).toContainText("Mateo 1:1");
+
+    // Antiguo Testamento: Génesis 1:1.
+    await testamentSelect.selectOption("AT");
+    await expect(page).toHaveURL(/testamento=AT/);
+    await expect(page).toHaveURL(/libro=GEN/);
+    await expect(page).toHaveURL(/capitulo=1/);
+    await expect(page).toHaveURL(/versiculo=1/);
+    await expect(bookSelect).toHaveValue("GEN");
+    await expect(page.locator("main")).toContainText("Génesis 1:1");
+
+    // Toda la Biblia: vuelve a Génesis 1:1 sin filtro de testamento.
+    await testamentSelect.selectOption("");
+    await expect(page).not.toHaveURL(/testamento=/);
+    await expect(page).toHaveURL(/libro=GEN/);
+    await expect(page).toHaveURL(/capitulo=1/);
+    await expect(page).toHaveURL(/versiculo=1/);
+    await expect(bookSelect).toHaveValue("GEN");
+    await expect(page.locator("main")).toContainText("Génesis 1:1");
+
+    // Cambiar de libro mantiene capítulo 1 y versículo 1.
+    await bookSelect.selectOption("EXO");
+    await expect(page).toHaveURL(/libro=EXO/);
+    await expect(page).toHaveURL(/capitulo=1/);
+    await expect(page).toHaveURL(/versiculo=1/);
+    await expect(chapterTrigger).toHaveText("1");
+    await expect(verseTrigger).toHaveText("1");
+    await expect(page.locator("main")).toContainText("Éxodo 1:1");
+
+    // Escribir una búsqueda sin tocar filtros busca en toda la Biblia.
+    await page.goto("/buscar?tipo=versiculos");
+    await page.getByLabel("Buscar en el texto bíblico").fill("misericordia");
+    await page.getByLabel("Buscar en el texto bíblico").press("Enter");
+    await expect(page).toHaveURL(/q=misericordia/);
+    await expect(page).not.toHaveURL(/libro=/);
+    await expect(page).not.toHaveURL(/capitulo=/);
+    await expect(page).not.toHaveURL(/versiculo=/);
+    await expect(page.locator("main")).toContainText(/385\s+versículos/);
+  });
+
+  test("capítulos y versículos permiten selección múltiple arrastrando el cursor", async ({
+    page,
+  }) => {
+    await page.goto("/buscar?tipo=versiculos&libro=JHN");
+    const chapterTrigger = page.getByRole("button", { name: "Filtrar por capítulo" });
+    await expect(chapterTrigger).toBeEnabled();
+    await expect(page.getByLabel("Filtrar por libro").locator('option[value=""]')).toHaveCount(0);
+
+    // Arrastrar de 3 a 5 selecciona los tres capítulos de una vez.
+    await chapterTrigger.click();
+    const chapterStart = page.getByRole("button", { name: "Capítulo 3", exact: true });
+    const chapterEnd = page.getByRole("button", { name: "Capítulo 5", exact: true });
+    const startBox = await chapterStart.boundingBox();
+    const endBox = await chapterEnd.boundingBox();
+    if (!startBox || !endBox) throw new Error("No se pudieron medir los capítulos");
+    await page.mouse.move(startBox.x + startBox.width / 2, startBox.y + startBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(endBox.x + endBox.width / 2, endBox.y + endBox.height / 2, {
+      steps: 8,
+    });
+    await page.mouse.up();
+    await expect(page).toHaveURL(/capitulo=3%2C4%2C5|capitulo=3,4,5/);
+    await expect(chapterTrigger).toHaveText("3–5");
+
+    // Arrastrar de 16 a 17 en la rejilla de versículos.
+    const verseTrigger = page.getByRole("button", { name: "Filtrar por versículo" });
+    await expect(verseTrigger).toBeEnabled();
+    await verseTrigger.click();
+    const verseStart = page.getByRole("button", { name: "Versículo 16", exact: true });
+    const verseEnd = page.getByRole("button", { name: "Versículo 17", exact: true });
+    const verseStartBox = await verseStart.boundingBox();
+    const verseEndBox = await verseEnd.boundingBox();
+    if (!verseStartBox || !verseEndBox) throw new Error("No se pudieron medir los versículos");
+    await page.mouse.move(
+      verseStartBox.x + verseStartBox.width / 2,
+      verseStartBox.y + verseStartBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      verseEndBox.x + verseEndBox.width / 2,
+      verseEndBox.y + verseEndBox.height / 2,
+      { steps: 5 },
+    );
+    await page.mouse.up();
+    await expect(page).toHaveURL(/versiculo=16%2C17|versiculo=16,17/);
+    await expect(verseTrigger).toHaveText("16–17");
+    await expect(page.locator("main")).toContainText(
+      "capítulos 3–5 · versículos 16–17",
+    );
+
+    // Los filtros múltiples se aplican también al entrar directamente por URL.
+    await page.goto(
+      "/buscar?tipo=versiculos&libro=JHN&capitulo=3,4&versiculo=16,17",
+    );
+    await expect(page.locator("main ol > li")).toHaveCount(4);
+    await expect(page.locator("main")).toContainText("Juan 3:16");
+    await expect(page.locator("main")).toContainText("Juan 4:17");
+    await expect(page.locator("main")).toContainText("Filtros activos:");
+    await expect(page.locator("main")).toContainText(
+      "capítulos 3–4 · versículos 16–17",
     );
   });
 
