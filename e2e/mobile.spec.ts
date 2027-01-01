@@ -72,9 +72,9 @@ test.describe("Responsive móvil", () => {
 
     test("el selector de versículos responde al toque y filtra al instante", async ({ page }) => {
       await page.goto("/biblia/genesis/32", { waitUntil: "networkidle" });
-      const selector = page.getByRole("navigation", { name: "Versículos de Génesis 32" });
+      const selector = page.getByRole("group", { name: "Versículos de Génesis 32" });
       await expect(selector).toBeHidden();
-      await page.getByText("Elegir versículos de Génesis 32").tap();
+      await page.getByRole("button", { name: "Versículos: Todos (32)" }).tap();
       await expect(selector).toBeVisible();
       await expect(selector.getByRole("button")).toHaveCount(32);
 
@@ -90,6 +90,7 @@ test.describe("Responsive móvil", () => {
       await expect(page.locator("article p[data-verse]")).toHaveCount(2);
       await expect(page).toHaveURL(/\?v=22-23&filtrar=1#v22$/);
 
+      await page.getByRole("button", { name: "Versículos: 2 de 32" }).tap();
       await page.getByRole("button", { name: "Versículo 24 →" }).tap();
       await expect(page.locator("article p[data-verse]")).toHaveCount(1);
       await expect(page).toHaveURL(/v=24&filtrar=1#v24$/);
@@ -97,6 +98,7 @@ test.describe("Responsive móvil", () => {
       await page.getByRole("button", { name: "Ver capítulo completo" }).tap();
       await expect(page.locator("article p[data-verse]")).toHaveCount(32);
       await expect(page).toHaveURL(/\/biblia\/genesis\/32$/);
+      await page.getByRole("button", { name: "Versículos: Todos (32)" }).tap();
       await expect(verse22).toHaveAttribute("aria-pressed", "false");
     });
 
@@ -104,8 +106,8 @@ test.describe("Responsive móvil", () => {
       page,
     }) => {
       await page.goto("/biblia/genesis/32", { waitUntil: "networkidle" });
-      await page.getByText("Elegir versículos de Génesis 32").tap();
-      const selector = page.getByRole("navigation", { name: "Versículos de Génesis 32" });
+      await page.getByRole("button", { name: "Versículos: Todos (32)" }).tap();
+      const selector = page.getByRole("group", { name: "Versículos de Génesis 32" });
       await selector.evaluate((element) => element.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(200);
 
@@ -150,7 +152,7 @@ test.describe("Responsive móvil", () => {
       await expect(page).toHaveURL(/\?v=22-24&filtrar=1#v22$/);
 
       // Deslizar en vertical no marca versículos: desplaza la página.
-      await page.getByRole("button", { name: "Limpiar selección" }).tap();
+      await page.getByRole("button", { name: "Todos los versículos de Génesis 32", exact: true }).tap();
       await expect(articleVerses).toHaveCount(32);
       await selector.evaluate((element) => element.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(200);

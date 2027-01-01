@@ -30,13 +30,15 @@ type VerseGesture = {
   kind: "mouse" | "touch";
   anchor: number;
   last: number;
-  mode: "add" | "remove";
+  mode: "add" | "remove" | "scroll";
   working: Set<number>;
   visited: Set<number>;
   moved: boolean;
   pending: boolean;
   startX: number;
   startY: number;
+  lastY: number;
+  scroller: HTMLElement | null;
   timer: number | null;
 };
 
@@ -165,6 +167,7 @@ export function BibleQuickCombo({
     kind: VerseGesture["kind"],
   ): VerseGesture {
     const active = isFiltering && selectedSet.has(verse);
+    const grid = gridRef.current;
     return {
       pointerId: event.pointerId,
       kind,
@@ -177,8 +180,25 @@ export function BibleQuickCombo({
       pending: kind === "touch",
       startX: event.clientX,
       startY: event.clientY,
+      lastY: event.clientY,
+      scroller: grid && grid.scrollHeight > grid.clientHeight + 1 ? grid : null,
       timer: null,
     };
+  }
+
+  function scrollByGesture(gesture: VerseGesture, deltaY: number) {
+    if (deltaY === 0) return;
+    if (gesture.scroller) {
+      const before = gesture.scroller.scrollTop;
+      const max = gesture.scroller.scrollHeight - gesture.scroller.clientHeight;
+      gesture.scroller.scrollTop = Math.max(0, Math.min(max, before + deltaY));
+      const applied = gesture.scroller.scrollTop - before;
+      if (Math.abs(applied) < Math.abs(deltaY)) {
+        window.scrollBy(0, deltaY - applied);
+      }
+    } else {
+      window.scrollBy(0, deltaY);
+    }
   }
 
   function handleVersePointerDown(
@@ -220,15 +240,25 @@ export function BibleQuickCombo({
         gesture.timer = null;
       }
       if (Math.abs(dx) <= Math.abs(dy)) {
-        // Desplazamiento vertical: se deja que la rejilla se desplace.
-        dragRef.current = null;
-        onInteractingChangeRef.current?.(false);
+        // Desplazamiento vertical: desplaza la rejilla o la página sin marcar.
+        gesture.pending = false;
+        gesture.moved = true;
+        gesture.mode = "scroll";
+        scrollByGesture(gesture, gesture.startY - event.clientY);
+        gesture.lastY = event.clientY;
         return;
       }
       gesture.pending = false;
       gesture.moved = true;
       const verse = verseAtPoint(event.clientX, event.clientY) ?? gesture.anchor;
       onSelectionChangeRef.current(applyGestureRange(gesture, verse));
+      return;
+    }
+
+    if (gesture.mode === "scroll") {
+      const deltaY = gesture.lastY - event.clientY;
+      gesture.lastY = event.clientY;
+      scrollByGesture(gesture, deltaY);
       return;
     }
 
@@ -425,7 +455,7 @@ export function BibleQuickCombo({
               role="group"
               aria-label={`Versículos de ${bookName} ${chapter}`}
               onPointerMove={handleGridPointerMove}
-              className="mt-1.5 grid max-h-56 touch-pan-y select-none grid-cols-6 gap-1 overflow-y-auto overscroll-contain pr-1"
+              className="mt-1.5 grid max-h-56 touch-none select-none grid-cols-6 gap-1 overflow-y-auto overscroll-contain pr-1"
             >
               {allVerses.map((verse) => {
                 const active = isFiltering && selectedSet.has(verse);
@@ -444,7 +474,7 @@ export function BibleQuickCombo({
                       if (event.detail !== 0) return;
                       toggleVerse(verse);
                     }}
-                    className={`grid h-8 cursor-pointer touch-pan-y select-none place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
+                    className={`grid h-8 cursor-pointer touch-none select-none place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
                       active
                         ? "bg-accent text-white shadow-sm"
                         : "bg-surface-2/70 text-muted hover:bg-accent-soft hover:text-accent"

@@ -36,14 +36,11 @@ test.describe("Biblia integrada", () => {
   test("selector de versículos filtra la lectura a un versículo concreto", async ({ page }) => {
     await page.goto("/biblia/juan/3");
     await expect(page.locator("main h1")).toContainText("Juan 3");
-    const selector = page.getByRole("navigation", { name: "Versículos de Juan 3" });
+    const selector = page.getByRole("group", { name: "Versículos de Juan 3" });
     await expect(selector).toBeHidden();
-    await page.getByText("Elegir versículos de Juan 3").click();
+    await page.getByRole("button", { name: "Versículos: Todos (36)" }).click();
     await expect(selector).toBeVisible();
     await expect(selector.getByRole("button")).toHaveCount(36);
-    await expect(
-      page.getByRole("link", { name: "Buscar en este capítulo" }),
-    ).toHaveAttribute("href", "/buscar?tipo=versiculos&libro=JHN&capitulo=3");
 
     const verse16 = page.getByRole("button", { name: "Versículo 16 de Juan 3" });
     await verse16.click();
@@ -55,10 +52,13 @@ test.describe("Biblia integrada", () => {
     await expect(page.locator("main")).toContainText("Filtro activo:");
     await expect(page.locator("main")).toContainText("mostrando solo el versículo 16");
 
+    await page.getByRole("button", { name: "Versículos: 1 de 36" }).click();
+    await expect(selector).toBeHidden();
     await page.getByRole("button", { name: "Versículo 17 →" }).click();
     await expect(page).toHaveURL(/v=17&filtrar=1#v17$/);
     await expect(page.locator("article p[data-verse]")).toHaveCount(1);
     await expect(page.locator("#v17")).toContainText(/Porque no envió Dios a su Hijo/i);
+    await page.getByRole("button", { name: "Versículos: 1 de 36" }).click();
     await expect(page.getByRole("button", { name: "Versículo 16 de Juan 3" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -68,9 +68,11 @@ test.describe("Biblia integrada", () => {
       "true",
     );
 
+    await page.getByRole("button", { name: "Versículos: 1 de 36" }).click();
     await page.getByRole("button", { name: "Ver capítulo completo" }).click();
     await expect(page).toHaveURL(/\/biblia\/juan\/3$/);
     await expect(page.locator("article p[data-verse]")).toHaveCount(36);
+    await page.getByRole("button", { name: "Versículos: Todos (36)" }).click();
     await expect(page.getByRole("button", { name: "Versículo 17 de Juan 3" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -80,12 +82,11 @@ test.describe("Biblia integrada", () => {
   test("selector permite elegir varios versículos continuos o alternados", async ({ page }) => {
     await page.goto("/biblia/genesis/32");
     await expect(page.locator("main h1")).toContainText("Génesis 32");
-    const selector = page.getByRole("navigation", { name: "Versículos de Génesis 32" });
+    const selector = page.getByRole("group", { name: "Versículos de Génesis 32" });
     await expect(selector).toBeHidden();
-    await page.getByText("Elegir versículos de Génesis 32").click();
+    await page.getByRole("button", { name: "Versículos: Todos (32)" }).click();
     await expect(selector).toBeVisible();
     await expect(selector.getByRole("button")).toHaveCount(32);
-    await expect(page.locator("main")).toContainText("Ningún versículo seleccionado");
 
     const verse = (number: number) =>
       page.getByRole("button", { name: `Versículo ${number} de Génesis 32` });
@@ -108,7 +109,6 @@ test.describe("Biblia integrada", () => {
     await expect(page.locator("#v25")).toHaveCount(0);
     // La rejilla sigue mostrando todos los números para poder ampliar la selección.
     await expect(selector.getByRole("button")).toHaveCount(32);
-    await expect(page.locator("main")).toContainText("3 versículos:");
     await expect(page.locator("main")).toContainText("los versículos 22–24");
     await expect(page.locator("main")).toContainText("Filtro activo:");
     await expect(page.locator("main")).toContainText("mostrando solo los versículos 22–24");
@@ -116,10 +116,10 @@ test.describe("Biblia integrada", () => {
     await expect(page.getByRole("button", { name: "Versículo 25 →" })).toBeVisible();
 
     // Versículos alternados: 22 y 25 (sin incluir 23 ni 24).
-    await page.getByRole("button", { name: "Limpiar selección" }).click();
+    await page.getByRole("button", { name: "Todos los versículos de Génesis 32", exact: true }).click();
     await expect(page).toHaveURL(/\/biblia\/genesis\/32$/);
     await expect(articleVerses).toHaveCount(32);
-    await expect(page.locator("main")).toContainText("Ningún versículo seleccionado");
+    await expect(page.getByRole("button", { name: "Versículos: Todos (32)" })).toBeVisible();
     await verse(22).click();
     await verse(25).click();
     await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=22(?:,|%2C)25&filtrar=1#v22$/);
@@ -130,7 +130,6 @@ test.describe("Biblia integrada", () => {
     await expect(page.locator("#v24")).toHaveCount(0);
     await expect(page.locator("#v22")).toHaveAttribute("data-highlighted", "true");
     await expect(page.locator("#v25")).toHaveAttribute("data-highlighted", "true");
-    await expect(page.locator("main")).toContainText("2 versículos:");
     await expect(page.locator("main")).toContainText("los versículos 22 y 25");
     await expect(page.locator("main")).toContainText("mostrando solo los versículos 22 y 25");
     await expect(verse(22)).toHaveAttribute("aria-pressed", "true");
@@ -140,25 +139,14 @@ test.describe("Biblia integrada", () => {
     // Al volver a pulsar un versículo se quita y el filtro se actualiza.
     await verse(22).click();
     await expect(verse(22)).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("main")).toContainText("1 versículo:");
+    await expect(page.locator("main")).toContainText("mostrando solo el versículo 25");
     await expect(articleVerses).toHaveCount(1);
     await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=25&filtrar=1#v25$/);
-    await page.getByRole("button", { name: "Limpiar selección" }).click();
-    await expect(page.locator("main")).toContainText("Ningún versículo seleccionado");
+    await page.getByRole("button", { name: "Todos los versículos de Génesis 32", exact: true }).click();
     await expect(articleVerses).toHaveCount(32);
-    await expect(page.getByRole("button", { name: "Limpiar selección" })).toHaveCount(0);
-
-    // Con Mayús + clic se marca un rango continuo desde el último pulsado.
-    await verse(22).click();
-    await verse(24).click({ modifiers: ["Shift"] });
-    for (const number of [22, 23, 24]) {
-      await expect(verse(number)).toHaveAttribute("aria-pressed", "true");
-    }
-    await expect(articleVerses).toHaveCount(3);
-    await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=22-24&filtrar=1#v22$/);
+    await expect(page.getByRole("button", { name: "Versículos: Todos (32)" })).toBeVisible();
 
     // Arrastrar el cursor sobre la rejilla selecciona los versículos seguidos.
-    await page.getByRole("button", { name: "Limpiar selección" }).click();
     const box22 = await verse(22).boundingBox();
     const box23 = await verse(23).boundingBox();
     const box24 = await verse(24).boundingBox();
@@ -176,13 +164,14 @@ test.describe("Biblia integrada", () => {
     }
     await expect(articleVerses).toHaveCount(3);
     await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=22-24&filtrar=1#v22$/);
-    await expect(page.locator("main")).toContainText("3 versículos:");
+    await expect(page.locator("main")).toContainText("mostrando solo los versículos 22–24");
 
     // Un enlace directo con selección múltiple también abre el filtro aplicado.
     await page.goto("/biblia/genesis/32?v=22,25&filtrar=1#v22");
     await expect(articleVerses).toHaveCount(2);
     await expect(page.locator("article #v22")).toBeVisible();
     await expect(page.locator("article #v25")).toBeVisible();
+    await page.getByRole("button", { name: "Versículos: 2 de 32" }).click();
     await expect(verse(22)).toHaveAttribute("aria-pressed", "true");
     await expect(verse(23)).toHaveAttribute("aria-pressed", "false");
     await expect(verse(25)).toHaveAttribute("aria-pressed", "true");

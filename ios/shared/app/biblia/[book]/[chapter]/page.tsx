@@ -117,7 +117,9 @@ export default async function BibleChapterPage({ params, searchParams }: Props) 
                 {chapterVerses.length === 1 ? "versículo" : "versículos"}
               </p>
             </div>
-            <ChapterNav previous={previousNav} next={nextNav} />
+            <div className="hidden lg:block">
+              <ChapterNav previous={previousNav} next={nextNav} />
+            </div>
           </div>
         </div>
       </div>

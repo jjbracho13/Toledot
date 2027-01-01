@@ -2,7 +2,6 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import {
   BIBLE_ATTRIBUTION,
   BIBLE_LICENSE_URL,
@@ -18,7 +17,6 @@ import { ShareTextButtons } from "@/components/share-text-buttons";
 import { BibleQuickCombo, type QuickBibleBook } from "@/components/bible-quick-combo";
 import { formatPassageText } from "@/lib/share-text";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
-import { VerseSelector } from "@/components/verse-selector";
 
 export type ReaderBook = {
   id: string;
@@ -66,8 +64,6 @@ export function BibleChapterReader({
   const mountedRef = useRef(false);
   const skipInitialScrollRef = useRef(true);
   const interactingRef = useRef(false);
-  const articleRef = useRef<HTMLElement>(null);
-  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
   const baseHref = `/biblia/${book.slug}/${chapter}`;
   const bookChapterCount = books.find((item) => item.slug === book.slug)?.chapterCount ?? 1;
 
@@ -141,18 +137,21 @@ export function BibleChapterReader({
   return (
     <>
       <article
-        ref={articleRef}
         aria-label={`${book.name} ${chapter}`}
         className="card p-5 md:p-9"
-        style={lockedHeight != null ? { minHeight: lockedHeight } : undefined}
       >
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-4">
-          <p className="ornament">
+        <header className="mb-6 flex flex-wrap items-center gap-2 border-b border-line/70 pb-4 lg:justify-between">
+          <p className="ornament w-full lg:w-auto">
             Libro de {book.name} · capítulo {chapter}
           </p>
-          <span className="rounded-full border border-line px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-            {BIBLE_VERSION}
-          </span>
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+            <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+              {BIBLE_VERSION}
+            </span>
+            <div className="min-w-0 flex-1 lg:hidden">
+              <ChapterNav compact previous={previous} next={next} />
+            </div>
+          </div>
         </header>
 
         <BibleQuickCombo
@@ -168,37 +167,6 @@ export function BibleChapterReader({
             interactingRef.current = active;
           }}
         />
-
-        <details
-          className="group mb-5 rounded-xl border border-line/70 bg-surface-2/30 px-3.5 py-3"
-          open={initialFilter ? true : undefined}
-        >
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm transition [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-3.5 shrink-0 text-accent transition group-open:rotate-90" />
-            <span className="min-w-0 flex-1 truncate font-semibold text-accent">
-              {isFiltering
-                ? `Versículos seleccionados (${selected.length})`
-                : `Elegir versículos de ${book.name} ${chapter}`}
-            </span>
-            <span className="shrink-0 text-[10px] tabular-nums text-muted/70">
-              {verses.length}
-            </span>
-          </summary>
-          <VerseSelector
-            bookId={book.id}
-            bookName={book.name}
-            chapter={chapter}
-            verseCount={verses.length}
-            selected={selected}
-            onSelectionChange={setSelected}
-            onInteractingChange={(active) => {
-              interactingRef.current = active;
-              // Evita que el capítulo se encoja bajo el dedo y desplace la rejilla
-              // mientras se arrastra para seleccionar varios versículos.
-              setLockedHeight(active ? (articleRef.current?.offsetHeight ?? null) : null);
-            }}
-          />
-        </details>
 
         {isFiltering && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
