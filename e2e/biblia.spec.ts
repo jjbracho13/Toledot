@@ -301,23 +301,39 @@ test.describe("Biblia integrada", () => {
     await expect(page).toHaveURL(/\/biblia\/exodo\/3$/);
     await expect(page.getByRole("button", { name: "Capítulo: 3" })).toBeVisible();
 
-    // Al abrir el libro, el multicombo de versículos trae todas las casillas marcadas.
+    // Al abrir el libro, el combo de versículos trae el capítulo completo («Todos»)
+    // y las opciones son números, no casillas de marcación.
     const versesCombo = page.getByRole("button", { name: "Versículos: Todos (22)" });
     await versesCombo.click();
-    const verse1 = page.getByRole("checkbox", { name: "Versículo 1 de Éxodo 3" });
-    await expect(verse1).toBeChecked();
+    const allToggle = page.getByRole("button", {
+      name: "Todos los versículos de Éxodo 3",
+      exact: true,
+    });
+    await expect(allToggle).toHaveAttribute("aria-pressed", "true");
     await expect(
-      page.getByRole("checkbox", { name: "Versículo 22 de Éxodo 3" }),
-    ).toBeChecked();
+      page.getByRole("checkbox", { name: "Versículo 1 de Éxodo 3" }),
+    ).toHaveCount(0);
+    const verse1 = page.getByRole("button", { name: "Versículo 1 de Éxodo 3" });
+    const verse2 = page.getByRole("button", { name: "Versículo 2 de Éxodo 3" });
+    await expect(verse1).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Versículo 22 de Éxodo 3" })).toBeVisible();
 
-    // Desmarcar un versículo filtra la lectura automáticamente.
-    await verse1.uncheck();
-    await expect(page.locator("#v1")).toHaveCount(0);
+    // El primer toque inicia la selección con ese versículo y filtra al instante.
+    await verse1.click();
+    await expect(verse1).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#v1")).toBeVisible();
+    await expect(page.locator("#v2")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Versículos: 1 de 22" })).toBeVisible();
+
+    // Un segundo toque añade otro versículo a la selección múltiple.
+    await verse2.click();
+    await expect(page.locator("#v1")).toBeVisible();
     await expect(page.locator("#v2")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Versículos: 21 de 22" })).toBeVisible();
+    await expect(page.locator("#v3")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Versículos: 2 de 22" })).toBeVisible();
 
-    // Volver a marcar «Todos» restaura el capítulo completo.
-    await page.getByRole("checkbox", { name: "Todos los versículos de Éxodo 3" }).check();
+    // «Todos» restaura el capítulo completo.
+    await allToggle.click();
     await expect(page.locator("#v1")).toBeVisible();
     await expect(page.locator("#v22")).toBeVisible();
     await expect(page.getByRole("button", { name: "Versículos: Todos (22)" })).toBeVisible();

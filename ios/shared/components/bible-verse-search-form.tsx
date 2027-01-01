@@ -107,17 +107,15 @@ function NumberMultiSelect({
   function applyRange(anchor: number, current: number, target: boolean) {
     const start = Math.min(anchor, current);
     const end = Math.max(anchor, current);
-    // El 1 inicial es solo el valor por defecto: al elegir otro número se
-    // reemplaza para poder seleccionar, por ejemplo, solo el capítulo 3.
-    const isOnlyDefault =
-      draftRef.current.length === 1 && draftRef.current[0] === 1;
-    const selected = new Set(target && isOnlyDefault ? [] : draftRef.current);
+    // Cada número se comporta como una casilla normal: los clics y el arrastre
+    // añaden o quitan de la selección. Siempre queda al menos uno elegido.
+    const selected = new Set(draftRef.current);
     for (let number = start; number <= end; number++) {
       if (target) selected.add(number);
       else selected.delete(number);
     }
     const next = [...selected].sort((a, b) => a - b);
-    updateDraft(next.length > 0 ? next : [1]);
+    if (next.length > 0) updateDraft(next);
   }
 
   function commitDrag() {

@@ -331,24 +331,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ElegantCursor />
 
       <footer className="border-t border-line/70 bg-surface/40">
-        <div className="container-page grid gap-8 py-10 md:grid-cols-[1.2fr_0.8fr_0.8fr]">
+        <div className="container-page grid gap-6 py-7 md:grid-cols-[1.2fr_0.9fr_0.8fr]">
           <div>
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
-                <TreeMark className="size-5" />
+              <span className="grid size-8 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
+                <TreeMark className="size-4" />
               </span>
               <span>
-                <span className="block font-display text-lg font-semibold leading-none">Toledot</span>
+                <span className="block font-display text-base font-semibold leading-none">Toledot</span>
                 <span className="mt-1 block text-[9px] font-medium uppercase tracking-[0.18em] text-muted">
                   Genealogías de la Biblia
                 </span>
               </span>
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+            <p className="mt-2.5 max-w-sm text-[11px] leading-relaxed text-muted">
               Toda la genealogía de la Biblia en tu teléfono: personajes, parentescos, edades,
               linajes, cronología, lugares, la Biblia completa y planes de estudio.
             </p>
-            <p className="mt-3 inline-flex items-start gap-2 rounded-lg border border-emerald-700/20 bg-emerald-700/5 px-3 py-2 text-[11px] leading-relaxed text-emerald-800 dark:text-emerald-300">
+            <p className="mt-2.5 inline-flex items-start gap-2 rounded-lg border border-emerald-700/20 bg-emerald-700/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-emerald-800 dark:text-emerald-300">
               <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-600" />
               Edición offline: todo el contenido está incluido en la aplicación y funciona sin
               conexión ni computadora.
@@ -356,15 +356,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">Explorar</p>
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Explorar</p>
+            <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-muted">
               {[
-                { href: "/biblia", label: "Biblia", icon: <BookOpen className="size-3.5" /> },
-                { href: "/personajes", label: "Personajes", icon: <Users className="size-3.5" /> },
-                { href: "/linajes", label: "Linajes", icon: <GitBranch className="size-3.5" /> },
-                { href: "/cronologia", label: "Cronología", icon: <Clock3 className="size-3.5" /> },
-                { href: "/lugares", label: "Lugares", icon: <MapPin className="size-3.5" /> },
-                { href: "/parentesco", label: "Parentesco", icon: <Route className="size-3.5" /> },
+                { href: "/biblia", label: "Biblia", icon: <BookOpen className="size-3" /> },
+                { href: "/personajes", label: "Personajes", icon: <Users className="size-3" /> },
+                { href: "/linajes", label: "Linajes", icon: <GitBranch className="size-3" /> },
+                { href: "/cronologia", label: "Cronología", icon: <Clock3 className="size-3" /> },
+                { href: "/lugares", label: "Lugares", icon: <MapPin className="size-3" /> },
+                { href: "/parentesco", label: "Parentesco", icon: <Route className="size-3" /> },
               ].map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="inline-flex items-center gap-1.5 hover:text-accent">
@@ -377,8 +377,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">Tu estudio</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Tu estudio</p>
+            <ul className="mt-2.5 space-y-1.5 text-[11px] text-muted">
               <li><Link href="/arbol" className="hover:text-accent">Árbol unificado</Link></li>
               <li><Link href="/planes" className="hover:text-accent">Planes de estudio</Link></li>
               <li><Link href="/mi-espacio" className="hover:text-accent">Mi espacio</Link></li>
@@ -388,7 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="border-t border-line/60">
-          <div className="container-page flex flex-col gap-2 py-5 text-[11px] leading-relaxed text-muted/80 md:flex-row md:items-start md:justify-between">
+          <div className="container-page flex flex-col gap-1.5 py-3.5 text-[10px] leading-relaxed text-muted/80 md:flex-row md:items-start md:justify-between">
             <p className="max-w-3xl">
               Texto bíblico:{" "}
               <a

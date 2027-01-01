@@ -27,14 +27,10 @@ function triggerClass(open: boolean) {
   }`;
 }
 
-function checkboxClass() {
-  return "size-3.5 shrink-0 accent-[var(--accent)]";
-}
-
 /**
  * Navegación rápida con tres combos horizontales (libro, capítulo y
  * versículos). Libro y capítulo navegan al instante; los versículos son un
- * multicombo con casillas que filtra la lectura automáticamente.
+ * combo numérico de selección múltiple que filtra la lectura automáticamente.
  */
 export function BibleQuickCombo({
   books,
@@ -64,10 +60,6 @@ export function BibleQuickCombo({
     () => Array.from({ length: verseCount }, (_, index) => index + 1),
     [verseCount],
   );
-  const checkedVerses = useMemo(
-    () => (isFiltering ? selectedSet : new Set(allVerses)),
-    [allVerses, isFiltering, selectedSet],
-  );
 
   useEffect(() => {
     if (!open) return;
@@ -90,20 +82,16 @@ export function BibleQuickCombo({
   }
 
   function toggleVerse(verse: number) {
-    const next = new Set(checkedVerses);
-    if (next.has(verse)) next.delete(verse);
-    else next.add(verse);
-    // El capítulo completo (sin filtro) equivale a todas las casillas marcadas.
-    if (next.size === 0) return;
-    if (next.size === verseCount) {
-      onSelectionChange([]);
+    // Sin filtro activo (todo el capítulo): el primer toque inicia una selección
+    // con ese versículo. Después cada toque añade o quita versículos.
+    if (!isFiltering) {
+      onSelectionChange([verse]);
       return;
     }
-    onSelectionChange(normalizeVerseSelection([...next]));
-  }
-
-  function toggleAllVerses() {
-    if (isFiltering) onSelectionChange([]);
+    const next = new Set(selectedSet);
+    if (next.has(verse)) next.delete(verse);
+    else next.add(verse);
+    onSelectionChange(next.size === 0 ? [] : normalizeVerseSelection([...next]));
   }
 
   const versesSummary = isFiltering
@@ -161,15 +149,8 @@ export function BibleQuickCombo({
                               : "text-fg hover:bg-surface-2"
                           }`}
                         >
-                          <input
-                            type="checkbox"
-                            readOnly
-                            checked={active}
-                            tabIndex={-1}
-                            aria-hidden="true"
-                            className={`pointer-events-none ${checkboxClass()}`}
-                          />
                           <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                          {active && <Check className="size-3.5 shrink-0" />}
                           <span className="shrink-0 text-[10px] tabular-nums text-muted/70">
                             {item.chapterCount}
                           </span>
@@ -239,7 +220,7 @@ export function BibleQuickCombo({
         )}
       </div>
 
-      {/* Versículos (multicombo) */}
+      {/* Versículos (selección múltiple) */}
       <div className="relative min-w-0">
         <button
           type="button"
@@ -262,46 +243,48 @@ export function BibleQuickCombo({
         {open === "verses" && (
           <div className="absolute right-0 top-full z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-2 shadow-xl">
             <div className="flex items-center justify-between gap-2 border-b border-line/70 pb-1.5">
-              <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-fg">
-                <input
-                  type="checkbox"
-                  checked={!isFiltering}
-                  onChange={toggleAllVerses}
-                  aria-label={`Todos los versículos de ${bookName} ${chapter}`}
-                  className={checkboxClass()}
+              <button
+                type="button"
+                aria-label={`Todos los versículos de ${bookName} ${chapter}`}
+                aria-pressed={!isFiltering}
+                onClick={() => onSelectionChange([])}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] font-semibold transition ${
+                  !isFiltering
+                    ? "bg-accent-soft text-accent"
+                    : "text-muted hover:text-accent"
+                }`}
+              >
+                <Check
+                  className={`size-3 shrink-0 ${!isFiltering ? "opacity-100" : "opacity-0"}`}
                 />
                 Todos ({verseCount})
-              </label>
-              <span className="text-[10px] text-muted">
+              </button>
+              <span className="truncate text-[10px] text-muted">
                 {isFiltering ? formatVerseSelectionLabel(selected) : `${bookName} ${chapter}`}
               </span>
             </div>
             <div
               role="group"
               aria-label={`Versículos de ${bookName} ${chapter}`}
-              className="mt-1.5 grid max-h-56 grid-cols-4 gap-1 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-5"
+              className="mt-1.5 grid max-h-56 grid-cols-6 gap-1 overflow-y-auto overscroll-contain pr-1"
             >
               {allVerses.map((verse) => {
-                const checked = checkedVerses.has(verse);
+                const active = isFiltering && selectedSet.has(verse);
                 return (
-                  <label
+                  <button
                     key={verse}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-1.5 py-1 text-[11px] font-semibold tabular-nums transition ${
-                      checked
-                        ? "border-accent/40 bg-accent-soft/40 text-accent"
-                        : "border-line/70 bg-surface-2/40 text-muted hover:border-accent/40"
+                    type="button"
+                    aria-label={`Versículo ${verse} de ${bookName} ${chapter}`}
+                    aria-pressed={active}
+                    onClick={() => toggleVerse(verse)}
+                    className={`grid h-8 place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
+                      active
+                        ? "bg-accent text-white shadow-sm"
+                        : "bg-surface-2/70 text-muted hover:bg-accent-soft hover:text-accent"
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleVerse(verse)}
-                      aria-label={`Versículo ${verse} de ${bookName} ${chapter}`}
-                      className={checkboxClass()}
-                    />
                     {verse}
-                    {checked && <Check className="ml-auto size-3 shrink-0 opacity-60" />}
-                  </label>
+                  </button>
                 );
               })}
             </div>

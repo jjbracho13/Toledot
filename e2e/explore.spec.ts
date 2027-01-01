@@ -142,13 +142,19 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
     await chapterTrigger.click();
     await expect(page.getByRole("button", { name: "Capítulo 21", exact: true })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Capítulo 22", exact: true })).toHaveCount(0);
+    // La selección múltiple funciona como casillas normales: al pulsar 3 se
+    // suma a la selección inicial (1) y luego se puede quitar el 1.
     await page.getByRole("button", { name: "Capítulo 3", exact: true }).click();
+    await expect(page).toHaveURL(/capitulo=1%2C3/);
+    await page.getByRole("button", { name: "Capítulo 1", exact: true }).click();
     await expect(page).toHaveURL(/capitulo=3/);
     await expect(verseTrigger).toBeEnabled();
     await verseTrigger.click();
     await expect(page.getByRole("button", { name: "Versículo 36", exact: true })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Versículo 37", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Versículo 16", exact: true }).click();
+    await expect(page).toHaveURL(/versiculo=1%2C16/);
+    await page.getByRole("button", { name: "Versículo 1", exact: true }).click();
     await expect(page).toHaveURL(/versiculo=16/);
 
     await expect(page).toHaveURL(/tipo=versiculos/);
@@ -263,6 +269,9 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
       steps: 8,
     });
     await page.mouse.up();
+    // El arrastre suma 3–5 a la selección inicial (1); se quita el 1 para dejar 3–5.
+    await expect(page).toHaveURL(/capitulo=1%2C3%2C4%2C5|capitulo=1,3,4,5/);
+    await page.getByRole("button", { name: "Capítulo 1", exact: true }).click();
     await expect(page).toHaveURL(/capitulo=3%2C4%2C5|capitulo=3,4,5/);
     await expect(chapterTrigger).toHaveText("3–5");
 
@@ -286,6 +295,8 @@ test.describe("Exploración avanzada: búsqueda y árbol unificado", () => {
       { steps: 5 },
     );
     await page.mouse.up();
+    await expect(page).toHaveURL(/versiculo=1%2C16%2C17|versiculo=1,16,17/);
+    await page.getByRole("button", { name: "Versículo 1", exact: true }).click();
     await expect(page).toHaveURL(/versiculo=16%2C17|versiculo=16,17/);
     await expect(verseTrigger).toHaveText("16–17");
     await expect(page.locator("main")).toContainText(
