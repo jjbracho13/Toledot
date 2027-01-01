@@ -91,6 +91,15 @@ export function CitationList({
             chapter: citation.chapter,
             verses,
           });
+          const sharePassage = {
+            bookName: citation.book,
+            chapter: citation.chapter,
+            verses: verses.map((verse) => ({
+              verse: verse.verse,
+              text: verse.text,
+              red: redLetterFor(citation.book, citation.chapter, verse.verse),
+            })),
+          };
 
           return (
             <li key={citation.id}>
@@ -169,6 +178,7 @@ export function CitationList({
                       {verses.length > 0 && (
                         <ShareTextButtons
                           text={shareText}
+                          passage={sharePassage}
                           compact
                           copyLabel="Copiar"
                           whatsappLabel={`Compartir ${reference} por WhatsApp`}

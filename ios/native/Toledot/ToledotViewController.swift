@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import WebKit
 
 /// Contenedor iOS autónomo de Toledot: toda la aplicación (interfaz, genealogías
-/// y texto bíblico RV-SDV) viaja dentro del bundle, en la carpeta `web`, y se
+/// y texto bíblico RVR1960) viaja dentro del bundle, en la carpeta `web`, y se
 /// sirve al WKWebView desde el esquema local `toledot://app/`. No usa red.
 final class ToledotViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate {
     private enum PickerPurpose {
@@ -61,6 +61,7 @@ final class ToledotViewController: UIViewController, WKNavigationDelegate, WKScr
         controller.add(self, name: "toledotExport")
         controller.add(self, name: "toledotImport")
         controller.add(self, name: "toledotTheme")
+        controller.add(self, name: "toledotShareImage")
         controller.addUserScript(
             WKUserScript(
                 source: Self.themeObserverScript,
@@ -253,9 +254,32 @@ final class ToledotViewController: UIViewController, WKNavigationDelegate, WKScr
                 isDarkTheme = dark
                 setNeedsStatusBarAppearanceUpdate()
             }
+        case "toledotShareImage":
+            handleShareImage(message.body)
         default:
             break
         }
+    }
+
+    private func handleShareImage(_ body: Any) {
+        guard let payload = body as? [String: Any],
+              let base64 = payload["base64"] as? String,
+              let data = Data(base64Encoded: base64, options: .ignoreUnknownCharacters),
+              let image = UIImage(data: data) else {
+            return
+        }
+        guard presentedViewController == nil else { return }
+        var items: [Any] = [image]
+        if let text = payload["text"] as? String, !text.isEmpty {
+            items.append(text)
+        }
+        let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let popover = activity.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        present(activity, animated: true)
     }
 
     private func handleExport(_ body: Any) {

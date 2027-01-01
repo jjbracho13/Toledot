@@ -82,6 +82,14 @@ export function BibleChapterReader({
     chapter,
     verses: shareVerses,
   });
+  const sharePassage = {
+    bookName: book.name,
+    chapter,
+    verses: shareVerses.map((row) => ({
+      ...row,
+      red: redLetter?.[row.verse],
+    })),
+  };
 
   useEffect(() => {
     if (!mountedRef.current) {
@@ -205,27 +213,6 @@ export function BibleChapterReader({
           </div>
         )}
 
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-surface-2/30 px-3 py-2">
-          <ShareTextButtons
-            text={shareText}
-            copyLabel={
-              isFiltering
-                ? selected.length === 1
-                  ? "Copiar versículo"
-                  : "Copiar versículos"
-                : "Copiar capítulo"
-            }
-            whatsappLabel="Compartir por WhatsApp"
-            compact
-            className="no-print"
-          />
-          <span className="text-[11px] leading-snug text-muted">
-            {isFiltering
-              ? `Se comparte ${formatVerseSelectionLabel(selected)} de ${book.name} ${chapter}.`
-              : `Se comparte ${book.name} ${chapter} completo; elige versículos para compartir solo una selección.`}
-          </span>
-        </div>
-
         <div className="space-y-1">
           {visibleVerses.map(({ verse, text }) => {
             const highlighted = isFiltering
@@ -267,6 +254,11 @@ export function BibleChapterReader({
                 )}
                 <ShareTextButtons
                   text={verseShareText}
+                  passage={{
+                    bookName: book.name,
+                    chapter,
+                    verses: [{ verse, text, red: redLetter?.[verse] }],
+                  }}
                   copyLabel={`Copiar ${book.name} ${chapter}:${verse}`}
                   whatsappLabel={`Compartir ${book.name} ${chapter}:${verse} por WhatsApp`}
                   compact
@@ -294,6 +286,27 @@ export function BibleChapterReader({
               Ver todos los libros
             </Link>
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-surface-2/30 px-3 py-2">
+            <ShareTextButtons
+              text={shareText}
+              passage={sharePassage}
+              copyLabel={
+                isFiltering
+                  ? selected.length === 1
+                    ? "Copiar versículo"
+                    : "Copiar versículos"
+                  : "Copiar capítulo"
+              }
+              whatsappLabel="Compartir por WhatsApp"
+              compact
+              className="no-print"
+            />
+            <span className="text-[11px] leading-snug text-muted">
+              {isFiltering
+                ? `Se comparte ${formatVerseSelectionLabel(selected)} de ${book.name} ${chapter}.`
+                : `Se comparte ${book.name} ${chapter} completo; elige versículos para compartir solo una selección.`}
+            </span>
+          </div>
         </footer>
       </article>
     </>

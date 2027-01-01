@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPassageText, formatVerseList, whatsappShareUrl } from "./share-text";
+import { formatPassageText, formatVerseList, passageHasRedLetter, whatsappShareUrl } from "./share-text";
 
 describe("textos para copiar y compartir", () => {
   it("formatea un versículo con referencia, versión y comillas", () => {
@@ -33,6 +33,23 @@ describe("textos para copiar y compartir", () => {
     ).toBe(
       "Salmos 23:1-2 (RVR1960)\n\n1. Jehová es mi pastor; nada me faltará.\n2. En lugares de delicados pastos me hará descansar.",
     );
+  });
+
+  it("detecta si un pasaje tiene palabras de Jesús para compartirlas en rojo", () => {
+    expect(
+      passageHasRedLetter({
+        bookName: "Juan",
+        chapter: 14,
+        verses: [{ verse: 6, text: "Jesús le dijo: Yo soy el camino.", red: [[14, 44]] }],
+      }),
+    ).toBe(true);
+    expect(
+      passageHasRedLetter({
+        bookName: "Génesis",
+        chapter: 1,
+        verses: [{ verse: 1, text: "En el principio creó Dios los cielos y la tierra." }],
+      }),
+    ).toBe(false);
   });
 
   it("construye un enlace de WhatsApp con el texto codificado", () => {

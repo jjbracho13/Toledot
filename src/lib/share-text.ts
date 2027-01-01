@@ -1,9 +1,23 @@
 import { BIBLE_VERSION } from "./bible-meta";
+import type { RedLetterRange } from "./red-letter";
 
 export type PassageVerse = {
   verse: number;
   text: string;
+  /** Rangos de palabras de Jesús dentro del texto (para compartir en rojo). */
+  red?: readonly RedLetterRange[];
 };
+
+export type SharePassage = {
+  bookName: string;
+  chapter: number;
+  verses: readonly PassageVerse[];
+};
+
+/** ¿El pasaje contiene palabras de Jesús que deban conservar el rojo? */
+export function passageHasRedLetter(passage: SharePassage): boolean {
+  return passage.verses.some((verse) => (verse.red?.length ?? 0) > 0);
+}
 
 /** Comprime una lista de versículos: 1,2,3,5 -> "1-3,5". */
 export function formatVerseList(verses: readonly number[]): string {

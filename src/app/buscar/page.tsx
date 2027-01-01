@@ -563,6 +563,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                             chapter: verse.chapter,
                             verses: [{ verse: verse.verse, text: verse.text }],
                           })}
+                          passage={{
+                            bookName: verse.book,
+                            chapter: verse.chapter,
+                            verses: [{ verse: verse.verse, text: verse.text, red: redLetterFor(verse) }],
+                          }}
                           copyLabel="Copiar"
                           whatsappLabel={`Compartir ${verse.book} ${verse.chapter}:${verse.verse} por WhatsApp`}
                           compact
@@ -848,6 +853,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                                 chapter: verse.chapter,
                                 verses: [{ verse: verse.verse, text: verse.text }],
                               })}
+                              passage={{
+                                bookName: verse.book,
+                                chapter: verse.chapter,
+                                verses: [{ verse: verse.verse, text: verse.text, red: redLetterFor(verse) }],
+                              }}
                               copyLabel="Copiar"
                               whatsappLabel={`Compartir ${verse.book} ${verse.chapter}:${verse.verse} por WhatsApp`}
                               compact

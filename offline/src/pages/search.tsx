@@ -354,6 +354,11 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
                     chapter: verse.chapter,
                     verses: [{ verse: verse.verse, text: verse.text }],
                   })}
+                  passage={{
+                    bookName: verse.book,
+                    chapter: verse.chapter,
+                    verses: [{ verse: verse.verse, text: verse.text, red: redLetterForVerse(verse) }],
+                  }}
                   copyLabel="Copiar"
                   whatsappLabel={`Compartir ${verse.book} ${verse.chapter}:${verse.verse} por WhatsApp`}
                   compact

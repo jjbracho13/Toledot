@@ -3,6 +3,7 @@ package com.toledot.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
@@ -11,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -34,6 +36,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -53,7 +57,7 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "appassets.androidplatform.net";
     private static final String APP_START_URL = "https://" + APP_HOST + "/index.html";
     private static final String ASSET_ROOT = "www";
-    private static final String UA_SUFFIX = " ToledotAndroid/1.5.4";
+    private static final String UA_SUFFIX = " ToledotAndroid/1.5.5";
 
     private static final int MENU_RELOAD = 1;
     private static final int MENU_HOME = 2;
@@ -83,6 +87,25 @@ public class MainActivity extends Activity {
                             requestExportBackup(filename, content);
                         }
                     });
+        }
+
+        @JavascriptInterface
+        public boolean shareImage(final String base64Png, final String filename, final String text) {
+            if (base64Png == null || base64Png.isEmpty()) return false;
+            final byte[] bytes;
+            try {
+                bytes = Base64.decode(base64Png, Base64.DEFAULT);
+            } catch (IllegalArgumentException error) {
+                return false;
+            }
+            runOnUiThread(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            doShareImage(bytes, filename, text);
+                        }
+                    });
+            return true;
         }
     }
 
@@ -311,6 +334,56 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Comparte una imagen PNG (con letras rojas) por WhatsApp. */
+    private void doShareImage(byte[] bytes, String filename, String text) {
+        try {
+            File dir = new File(getCacheDir(), "shared");
+            if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) {
+                throw new IOException("Sin carpeta para compartir");
+            }
+            String safeName =
+                    filename == null || filename.trim().isEmpty()
+                            ? "toledot-pasaje.png"
+                            : filename.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!safeName.toLowerCase(Locale.ROOT).endsWith(".png")) safeName += ".png";
+            File target = new File(dir, safeName);
+            FileOutputStream out = new FileOutputStream(target);
+            try {
+                out.write(bytes);
+                out.flush();
+            } finally {
+                out.close();
+            }
+            Uri uri =
+                    new Uri.Builder()
+                            .scheme("content")
+                            .authority(ShareFileProvider.AUTHORITY)
+                            .appendPath(safeName)
+                            .build();
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("image/png");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            if (text != null && !text.trim().isEmpty()) {
+                send.putExtra(Intent.EXTRA_TEXT, text);
+            }
+            send.setClipData(ClipData.newRawUri("", uri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent whatsapp = new Intent(send);
+            whatsapp.setPackage("com.whatsapp");
+            try {
+                startActivity(whatsapp);
+            } catch (ActivityNotFoundException | SecurityException notWhatsApp) {
+                startActivity(Intent.createChooser(send, "Compartir por WhatsApp"));
+            }
+        } catch (IOException | ActivityNotFoundException | SecurityException error) {
+            Toast.makeText(
+                            this,
+                            "No se pudo compartir la imagen por WhatsApp.",
+                            Toast.LENGTH_LONG)
+                    .show();
+        }
+    }
+
     /** Exporta una copia de seguridad con el selector nativo «Guardar en…». */
     private void requestExportBackup(String filename, String content) {
         if (content == null) return;
@@ -530,7 +603,7 @@ public class MainActivity extends Activity {
 
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
-                .setTitle("Toledot 1.5.4")
+                .setTitle("Toledot 1.5.5")
                 .setMessage(
                         "Genealogías, cronología y texto bíblico RVR1960 funcionando sin conexión "
                                 + "dentro de este teléfono.\n\n"

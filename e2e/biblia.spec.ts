@@ -390,6 +390,20 @@ test.describe("Biblia integrada", () => {
 
     // En el lector, la selección de un versículo se copia y se comparte sola.
     await page.goto("/biblia/juan/14?v=6&filtrar=1#v6");
+    const footer = page.locator("article footer");
+    await expect(footer.locator("p").first()).toContainText("Texto bíblico");
+    const shareBar = footer.locator("> div").filter({ has: page.getByRole("button", { name: "Copiar versículo" }) });
+    await expect(shareBar).toBeVisible();
+    const footerOrder = await footer.evaluate((element) => {
+      const paragraph = element.querySelector("p");
+      const bar = element.querySelector(":scope > div");
+      return {
+        paragraphTop: paragraph?.getBoundingClientRect().top ?? 0,
+        barTop: bar?.getBoundingClientRect().top ?? 0,
+      };
+    });
+    expect(footerOrder.barTop).toBeGreaterThan(footerOrder.paragraphTop);
+
     const copyButton = page.getByRole("button", { name: "Copiar versículo" });
     await copyButton.click();
     await expect(copyButton).toContainText("Copiado");
@@ -435,5 +449,59 @@ test.describe("Biblia integrada", () => {
     await expect(
       result.getByRole("link", { name: /Compartir Juan 14:6.*por WhatsApp/ }),
     ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+  });
+
+  test("comparte por WhatsApp una imagen con las palabras de Jesús en rojo", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async (data: ShareData) => {
+          const file = data.files?.[0];
+          if (!file) return;
+          const bitmap = await createImageBitmap(new Blob([await file.arrayBuffer()], { type: file.type }));
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const context = canvas.getContext("2d");
+          if (!context) return;
+          context.drawImage(bitmap, 0, 0);
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          let red = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (
+              pixels[i] > 120 &&
+              pixels[i] > pixels[i + 1] * 2.5 &&
+              pixels[i] > pixels[i + 2] * 2.5
+            ) {
+              red += 1;
+            }
+          }
+          (window as unknown as { __sharedFile?: unknown }).__sharedFile = {
+            name: file.name,
+            type: file.type,
+            width: bitmap.width,
+            height: bitmap.height,
+            red,
+            text: data.text,
+          };
+        },
+      });
+    });
+
+    await page.goto("/biblia/juan/14?v=6&filtrar=1#v6");
+    await page.getByRole("link", { name: "Compartir Juan 14:6 por WhatsApp" }).click();
+    await page.waitForFunction(
+      () => (window as unknown as { __sharedFile?: unknown }).__sharedFile != null,
+    );
+    const shared = await page.evaluate(
+      () =>
+        (window as unknown as { __sharedFile?: Record<string, unknown> }).__sharedFile ?? {},
+    );
+    expect(shared.name).toBe("juan-14-6.png");
+    expect(shared.type).toBe("image/png");
+    expect(shared.width).toBe(1080);
+    expect(Number(shared.red)).toBeGreaterThan(500);
+    expect(String(shared.text)).toContain("Juan 14:6 (RVR1960)");
   });
 });
