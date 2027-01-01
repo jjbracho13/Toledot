@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { formatVerseSelectionLabel, normalizeVerseSelection } from "@/lib/verse-selection";
@@ -18,6 +24,36 @@ const GROUPS: { testament: "AT" | "NT"; title: string }[] = [
   { testament: "AT", title: "Antiguo Testamento" },
   { testament: "NT", title: "Nuevo Testamento" },
 ];
+
+type VerseGesture = {
+  pointerId: number;
+  kind: "mouse" | "touch";
+  anchor: number;
+  last: number;
+  mode: "add" | "remove";
+  working: Set<number>;
+  visited: Set<number>;
+  moved: boolean;
+  pending: boolean;
+  startX: number;
+  startY: number;
+  timer: number | null;
+};
+
+function applyGestureRange(gesture: VerseGesture, verse: number): number[] {
+  const from = Math.min(gesture.last, verse);
+  const to = Math.max(gesture.last, verse);
+  for (let number = from; number <= to; number++) {
+    if (gesture.visited.has(number)) continue;
+    gesture.visited.add(number);
+    if (gesture.mode === "add") gesture.working.add(number);
+    else gesture.working.delete(number);
+  }
+  gesture.last = verse;
+  return gesture.working.size === 0
+    ? []
+    : normalizeVerseSelection([...gesture.working]);
+}
 
 function triggerClass(open: boolean) {
   return `flex w-full items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-left transition sm:px-3 ${
@@ -41,6 +77,7 @@ export function BibleQuickCombo({
   verseCount,
   selected,
   onSelectionChange,
+  onInteractingChange,
 }: {
   books: QuickBibleBook[];
   bookSlug: string;
@@ -50,9 +87,17 @@ export function BibleQuickCombo({
   verseCount: number;
   selected: number[];
   onSelectionChange: (verses: number[]) => void;
+  /** Avisa mientras hay un puntero o toque activo sobre el combo de versículos. */
+  onInteractingChange?: (interacting: boolean) => void;
 }) {
   const [open, setOpen] = useState<OpenPanel>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<VerseGesture | null>(null);
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  onSelectionChangeRef.current = onSelectionChange;
+  const onInteractingChangeRef = useRef(onInteractingChange);
+  onInteractingChangeRef.current = onInteractingChange;
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const isFiltering = selected.length > 0;
@@ -69,16 +114,128 @@ export function BibleQuickCombo({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(null);
     }
+    function onPointerUp(event: PointerEvent) {
+      const gesture = dragRef.current;
+      if (!gesture || gesture.pointerId !== event.pointerId) return;
+      if (gesture.timer != null) {
+        window.clearTimeout(gesture.timer);
+        gesture.timer = null;
+      }
+      if (gesture.pending && event.type === "pointerup") {
+        // Toque sin arrastre: selecciona o quita ese único versículo.
+        gesture.pending = false;
+        onSelectionChangeRef.current(applyGestureRange(gesture, gesture.anchor));
+      }
+      dragRef.current = null;
+      // Se libera en el siguiente tick para que el lector no desplace la
+      // página mientras el dedo o el cursor aún están sobre el combo.
+      window.setTimeout(() => onInteractingChangeRef.current?.(false), 0);
+    }
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      const gesture = dragRef.current;
+      if (gesture?.timer != null) window.clearTimeout(gesture.timer);
+      dragRef.current = null;
+      onInteractingChangeRef.current?.(false);
     };
   }, [open]);
 
   function togglePanel(panel: Exclude<OpenPanel, null>) {
     setOpen((current) => (current === panel ? null : panel));
+  }
+
+  function verseAtPoint(clientX: number, clientY: number): number | null {
+    const element = document.elementFromPoint(clientX, clientY);
+    const button = element?.closest<HTMLElement>("[data-quick-verse]");
+    if (!button || !gridRef.current?.contains(button)) return null;
+    const verse = Number(button.dataset.quickVerse);
+    return Number.isInteger(verse) && verse >= 1 && verse <= verseCount ? verse : null;
+  }
+
+  function createGesture(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    verse: number,
+    kind: VerseGesture["kind"],
+  ): VerseGesture {
+    const active = isFiltering && selectedSet.has(verse);
+    return {
+      pointerId: event.pointerId,
+      kind,
+      anchor: verse,
+      last: verse,
+      mode: active ? "remove" : "add",
+      working: new Set(isFiltering ? selected : []),
+      visited: new Set(),
+      moved: false,
+      pending: kind === "touch",
+      startX: event.clientX,
+      startY: event.clientY,
+      timer: null,
+    };
+  }
+
+  function handleVersePointerDown(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    verse: number,
+  ) {
+    if (event.pointerType === "touch") {
+      if (!event.isPrimary) return;
+      onInteractingChangeRef.current?.(true);
+      const gesture = createGesture(event, verse, "touch");
+      gesture.timer = window.setTimeout(() => {
+        if (dragRef.current !== gesture || !gesture.pending) return;
+        gesture.timer = null;
+        gesture.pending = false;
+        gesture.moved = true;
+        onSelectionChangeRef.current(applyGestureRange(gesture, gesture.anchor));
+      }, 320);
+      dragRef.current = gesture;
+      return;
+    }
+    if (event.button !== 0) return;
+    event.preventDefault();
+    onInteractingChangeRef.current?.(true);
+    const gesture = createGesture(event, verse, "mouse");
+    dragRef.current = gesture;
+    onSelectionChangeRef.current(applyGestureRange(gesture, verse));
+  }
+
+  function handleGridPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = dragRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+
+    if (gesture.pending) {
+      const dx = event.clientX - gesture.startX;
+      const dy = event.clientY - gesture.startY;
+      if (Math.hypot(dx, dy) < 7) return;
+      if (gesture.timer != null) {
+        window.clearTimeout(gesture.timer);
+        gesture.timer = null;
+      }
+      if (Math.abs(dx) <= Math.abs(dy)) {
+        // Desplazamiento vertical: se deja que la rejilla se desplace.
+        dragRef.current = null;
+        onInteractingChangeRef.current?.(false);
+        return;
+      }
+      gesture.pending = false;
+      gesture.moved = true;
+      const verse = verseAtPoint(event.clientX, event.clientY) ?? gesture.anchor;
+      onSelectionChangeRef.current(applyGestureRange(gesture, verse));
+      return;
+    }
+
+    const verse = verseAtPoint(event.clientX, event.clientY);
+    if (verse == null || verse === gesture.last) return;
+    gesture.moved = true;
+    onSelectionChangeRef.current(applyGestureRange(gesture, verse));
   }
 
   function toggleVerse(verse: number) {
@@ -264,9 +421,11 @@ export function BibleQuickCombo({
               </span>
             </div>
             <div
+              ref={gridRef}
               role="group"
               aria-label={`Versículos de ${bookName} ${chapter}`}
-              className="mt-1.5 grid max-h-56 grid-cols-6 gap-1 overflow-y-auto overscroll-contain pr-1"
+              onPointerMove={handleGridPointerMove}
+              className="mt-1.5 grid max-h-56 touch-pan-y select-none grid-cols-6 gap-1 overflow-y-auto overscroll-contain pr-1"
             >
               {allVerses.map((verse) => {
                 const active = isFiltering && selectedSet.has(verse);
@@ -274,10 +433,18 @@ export function BibleQuickCombo({
                   <button
                     key={verse}
                     type="button"
+                    draggable={false}
+                    data-quick-verse={verse}
                     aria-label={`Versículo ${verse} de ${bookName} ${chapter}`}
                     aria-pressed={active}
-                    onClick={() => toggleVerse(verse)}
-                    className={`grid h-8 place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
+                    title={`${active ? "Quitar" : "Seleccionar"} versículo ${verse} (arrastra para seleccionar varios)`}
+                    onPointerDown={(event) => handleVersePointerDown(event, verse)}
+                    onClick={(event) => {
+                      // El puntero ya se gestiona con pointerdown/up; aquí solo teclado.
+                      if (event.detail !== 0) return;
+                      toggleVerse(verse);
+                    }}
+                    className={`grid h-8 cursor-pointer touch-pan-y select-none place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
                       active
                         ? "bg-accent text-white shadow-sm"
                         : "bg-surface-2/70 text-muted hover:bg-accent-soft hover:text-accent"

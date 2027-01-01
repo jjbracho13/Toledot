@@ -164,6 +164,9 @@ export function BibleChapterReader({
           verseCount={verses.length}
           selected={selected}
           onSelectionChange={setSelected}
+          onInteractingChange={(active) => {
+            interactingRef.current = active;
+          }}
         />
 
         <details
