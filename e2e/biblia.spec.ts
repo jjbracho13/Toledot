@@ -328,6 +328,63 @@ test.describe("Biblia integrada", () => {
     await expect(page.getByRole("button", { name: "Versículos: Todos (22)" })).toBeVisible();
   });
 
+  test("el buscador del lector queda fijo al hacer scroll y sugiere resultados en tiempo real", async ({
+    page,
+  }) => {
+    await page.goto("/biblia/salmos/119");
+    await expect(page.locator("main h1")).toContainText("Salmos 119");
+
+    const input = page.getByRole("searchbox", { name: "Buscar en la Biblia" });
+    const form = page.locator('form[role="search"]').filter({ has: input });
+    await expect(input).toBeVisible();
+    await expect(input).toHaveAttribute("name", "q");
+    await expect(input).toHaveAttribute(
+      "placeholder",
+      "Busca un personaje, una referencia o una palabra…",
+    );
+    await expect(form).toHaveAttribute("action", "/buscar");
+    await expect(form).toHaveAttribute("method", "get");
+    await expect(form.getByRole("button", { name: "Buscar" })).toBeVisible();
+    await expect(
+      page.locator('article div.sticky div[aria-label="Búsqueda rápida en la Biblia"]'),
+    ).toBeVisible();
+
+    // Al bajar por el capítulo, la barra de búsqueda y combos siguen visibles bajo la cabecera.
+    await page.evaluate(() => window.scrollTo(0, 1600));
+    await page.waitForTimeout(100);
+    const inputBox = await input.boundingBox();
+    const comboBox = await page
+      .locator('article div[aria-label="Búsqueda rápida en la Biblia"]')
+      .boundingBox();
+    expect(inputBox?.y ?? -1).toBeGreaterThanOrEqual(60);
+    expect(inputBox?.y ?? 999).toBeLessThan(140);
+    expect(comboBox?.y ?? -1).toBeGreaterThan(inputBox?.y ?? 0);
+    expect(comboBox?.y ?? 999).toBeLessThan(220);
+
+    // Búsqueda dinámica de personajes.
+    await input.fill("Rut");
+    const panel = page.getByRole("region", { name: "Sugerencias de búsqueda" });
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText("Personajes");
+    await expect(panel.getByRole("link", { name: /Rut/ }).first()).toBeVisible();
+
+    // Búsqueda dinámica de referencias y texto bíblico.
+    await input.fill("Juan 3:16");
+    await expect(panel).toContainText("Juan 3:16");
+    await expect(panel).toContainText(/Porque de tal manera amó Dios/i);
+    await panel.getByRole("link", { name: /Juan 3:16/ }).first().click();
+    await expect(page).toHaveURL(/\/biblia\/juan\/3\?v=16#v16$/);
+    await expect(page.locator("#v16")).toHaveAttribute("data-highlighted", "true");
+
+    // Enviar el formulario lleva a la página completa de resultados.
+    await page.goto("/biblia/genesis/1");
+    const homeInput = page.getByRole("searchbox", { name: "Buscar en la Biblia" });
+    await homeInput.fill("misericordia");
+    await homeInput.press("Enter");
+    await expect(page).toHaveURL(/\/buscar\?q=misericordia$/);
+    await expect(page.locator("main")).toContainText("misericordia");
+  });
+
   test("copiar y compartir textos bíblicos por WhatsApp", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 

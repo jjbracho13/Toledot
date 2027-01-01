@@ -14,6 +14,7 @@ import {
 } from "@/lib/verse-selection";
 import { splitRedLetter, type RedLetterRange } from "@/lib/red-letter";
 import { ShareTextButtons } from "@/components/share-text-buttons";
+import { BibleReaderSearch } from "@/components/bible-reader-search";
 import { BibleQuickCombo, type QuickBibleBook } from "@/components/bible-quick-combo";
 import { formatPassageText } from "@/lib/share-text";
 import { ChapterNav, type ChapterNavTarget } from "@/components/chapter-nav";
@@ -122,7 +123,7 @@ export function BibleChapterReader({
       const target = document.getElementById(`v${selected[0]}`);
       if (!target) return;
       const rect = target.getBoundingClientRect();
-      if (rect.top < 72 || rect.top > window.innerHeight - 120) {
+      if (rect.top < 200 || rect.top > window.innerHeight - 120) {
         target.scrollIntoView({
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
             ? "auto"
@@ -154,19 +155,22 @@ export function BibleChapterReader({
           </div>
         </header>
 
-        <BibleQuickCombo
-          books={books}
-          bookSlug={book.slug}
-          bookName={book.name}
-          chapter={chapter}
-          chapterCount={bookChapterCount}
-          verseCount={verses.length}
-          selected={selected}
-          onSelectionChange={setSelected}
-          onInteractingChange={(active) => {
-            interactingRef.current = active;
-          }}
-        />
+        <div className="no-print sticky top-16 z-30 -mx-5 mb-5 border-b border-line/70 bg-surface/95 px-5 py-3 backdrop-blur md:-mx-9 md:px-9">
+          <BibleReaderSearch books={books} />
+          <BibleQuickCombo
+            books={books}
+            bookSlug={book.slug}
+            bookName={book.name}
+            chapter={chapter}
+            chapterCount={bookChapterCount}
+            verseCount={verses.length}
+            selected={selected}
+            onSelectionChange={setSelected}
+            onInteractingChange={(active) => {
+              interactingRef.current = active;
+            }}
+          />
+        </div>
 
         {isFiltering && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
@@ -241,7 +245,7 @@ export function BibleChapterReader({
                 id={`v${verse}`}
                 data-verse={verse}
                 data-highlighted={highlighted ? "true" : undefined}
-                className={`verse -mx-2 scroll-mt-24 rounded-lg px-2 py-1.5 font-display text-[1.08rem] leading-8 text-fg/95 md:text-lg md:leading-9 ${
+                className={`verse -mx-2 scroll-mt-48 rounded-lg px-2 py-1.5 font-display text-[1.08rem] leading-8 text-fg/95 md:text-lg md:leading-9 ${
                   highlighted ? "bg-accent-soft ring-1 ring-accent/30" : ""
                 }`}
               >

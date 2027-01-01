@@ -288,7 +288,7 @@ export function BibleQuickCombo({
   return (
     <div
       ref={rootRef}
-      className="no-print mb-4 grid grid-cols-3 gap-2"
+      className="no-print grid grid-cols-3 gap-2"
       aria-label="Búsqueda rápida en la Biblia"
     >
       {/* Libro */}
