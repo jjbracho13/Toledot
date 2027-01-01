@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { BIBLE_ATTRIBUTION, BIBLE_LICENSE_URL, BIBLE_NAME } from "@/lib/bible-meta";
 import { parseVerseSelection } from "@/lib/verse-selection";
 import { BibleNavigator } from "@/components/bible-navigator";
@@ -94,15 +93,7 @@ export function BibleChapterPage({
       </div>
 
       <section className="container-page grid gap-8 py-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-          <details className="card p-4 lg:hidden">
-            <summary className="cursor-pointer text-sm font-semibold text-fg">
-              Ir a otro libro o capítulo
-            </summary>
-            <div className="mt-4 max-h-[65dvh] overflow-y-auto pr-1">
-              <BibleNavigator books={books} currentBookSlug={book.slug} currentChapter={chapter} />
-            </div>
-          </details>
+        <aside className="hidden space-y-4 lg:sticky lg:top-20 lg:self-start lg:block">
 
           <div className="card hidden max-h-[calc(100dvh-6rem)] overflow-y-auto p-4 lg:block">
             <BibleNavigator books={books} currentBookSlug={book.slug} currentChapter={chapter} />
@@ -125,36 +116,6 @@ export function BibleChapterPage({
         </aside>
 
         <div className="min-w-0">
-          <details className="card mb-5 p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-fg">
-              Capítulos de {book.name}
-              <span className="ml-1.5 text-xs font-normal text-muted">({book.chapters.length})</span>
-            </summary>
-            <nav
-              aria-label={`Capítulos de ${book.name}`}
-              className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5"
-            >
-              {book.chapters.map((_, index) => {
-                const number = index + 1;
-                const active = number === chapter;
-                return (
-                  <Link
-                    key={number}
-                    href={`/biblia/${book.slug}/${number}`}
-                    aria-current={active ? "page" : undefined}
-                    aria-label={`Capítulo ${number} de ${book.name}`}
-                    className={`grid h-8 place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
-                      active
-                        ? "bg-accent text-white shadow-sm"
-                        : "bg-surface-2/70 text-muted hover:bg-accent-soft hover:text-accent"
-                    }`}
-                  >
-                    {number}
-                  </Link>
-                );
-              })}
-            </nav>
-          </details>
 
           <BibleChapterReader
             key={`${book.slug}:${chapter}:${filterRequested ? "f" : "h"}:${requestedVerses.join(",")}`}
