@@ -216,8 +216,7 @@ export function BibleChapterReader({
         </div>
 
         <footer className="mt-8 border-t border-line/70 pt-5">
-          <ChapterNav previous={previous} next={next} />
-          <p className="mt-5 text-[11px] leading-relaxed text-muted/80">
+          <p className="text-[11px] leading-relaxed text-muted/80">
             Texto bíblico: {BIBLE_ATTRIBUTION}.{" "}
             <Link href="/biblia" className="underline hover:text-accent">
               Ver todos los libros
