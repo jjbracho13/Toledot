@@ -9,15 +9,15 @@
 #
 # Variables opcionales:
 #   ANDROID_HOME   directorio del SDK de Android (platforms/android-35 y build-tools/35.0.0)
-#   VERSION_NAME   versión visible de la app (por defecto 1.5.6)
-#   VERSION_CODE   código de versión entero (por defecto 21)
+#   VERSION_NAME   versión visible de la app (por defecto 1.5.7)
+#   VERSION_CODE   código de versión entero (por defecto 22)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAIN="$ROOT/app/src/main"
 BUILD="$ROOT/build"
-VERSION_NAME="${VERSION_NAME:-1.5.6}"
-VERSION_CODE="${VERSION_CODE:-21}"
+VERSION_NAME="${VERSION_NAME:-1.5.7}"
+VERSION_CODE="${VERSION_CODE:-22}"
 OUTPUT="${1:-$ROOT/../dist/Toledot-${VERSION_NAME}.apk}"
 OUTPUT="$(realpath -m "$OUTPUT")"
 

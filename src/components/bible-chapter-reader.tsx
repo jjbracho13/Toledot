@@ -236,6 +236,28 @@ export function BibleChapterReader({
           })}
         </div>
 
+        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-surface-2/30 px-3 py-2">
+          <ShareTextButtons
+            text={shareText}
+            passage={sharePassage}
+            copyLabel={
+              isFiltering
+                ? selected.length === 1
+                  ? "Copiar versículo"
+                  : "Copiar versículos"
+                : "Copiar capítulo"
+            }
+            whatsappLabel="Compartir por WhatsApp"
+            compact
+            className="no-print"
+          />
+          <span className="text-[11px] leading-snug text-muted">
+            {isFiltering
+              ? `Se comparte ${formatVerseSelectionLabel(selected)} de ${book.name} ${chapter}.`
+              : `Se comparte ${book.name} ${chapter} completo; elige versículos para compartir solo una selección.`}
+          </span>
+        </div>
+
         {isFiltering && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
             <p>
@@ -279,29 +301,7 @@ export function BibleChapterReader({
           </Link>
           .
         </p>
-        <footer className="mt-3 border-t border-line/70 pt-5">
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-surface-2/30 px-3 py-2">
-            <ShareTextButtons
-              text={shareText}
-              passage={sharePassage}
-              copyLabel={
-                isFiltering
-                  ? selected.length === 1
-                    ? "Copiar versículo"
-                    : "Copiar versículos"
-                  : "Copiar capítulo"
-              }
-              whatsappLabel="Compartir por WhatsApp"
-              compact
-              className="no-print"
-            />
-            <span className="text-[11px] leading-snug text-muted">
-              {isFiltering
-                ? `Se comparte ${formatVerseSelectionLabel(selected)} de ${book.name} ${chapter}.`
-                : `Se comparte ${book.name} ${chapter} completo; elige versículos para compartir solo una selección.`}
-            </span>
-          </div>
-        </footer>
+        <footer className="mt-3 border-t border-line/70" />
       </article>
     </>
   );
