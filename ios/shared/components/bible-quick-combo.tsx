@@ -25,6 +25,9 @@ const GROUPS: { testament: "AT" | "NT"; title: string }[] = [
   { testament: "NT", title: "Nuevo Testamento" },
 ];
 
+/** Mantener pulsado un versículo inicia la selección múltiple sin cerrar el panel. */
+const LONG_PRESS_MS = 350;
+
 type VerseGesture = {
   pointerId: number;
   kind: "mouse" | "touch";
@@ -96,6 +99,8 @@ export function BibleQuickCombo({
   const rootRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<VerseGesture | null>(null);
+  /** Tras una pulsación larga, el panel sigue abierto hasta otra pulsación larga. */
+  const multiModeRef = useRef(false);
   const onSelectionChangeRef = useRef(onSelectionChange);
   onSelectionChangeRef.current = onSelectionChange;
   const onInteractingChangeRef = useRef(onInteractingChange);
@@ -107,6 +112,10 @@ export function BibleQuickCombo({
     () => Array.from({ length: verseCount }, (_, index) => index + 1),
     [verseCount],
   );
+
+  useEffect(() => {
+    if (open !== "verses") multiModeRef.current = false;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -124,9 +133,19 @@ export function BibleQuickCombo({
         gesture.timer = null;
       }
       if (gesture.pending && event.type === "pointerup") {
-        // Toque sin arrastre: selecciona o quita ese único versículo.
+        // Toque corto: selecciona o quita ese versículo y cierra el panel.
         gesture.pending = false;
         onSelectionChangeRef.current(applyGestureRange(gesture, gesture.anchor));
+        if (!multiModeRef.current) setOpen(null);
+      } else if (
+        gesture.kind === "mouse" &&
+        !gesture.moved &&
+        event.type === "pointerup"
+      ) {
+        // Clic corto con ratón: selecciona o quita y cierra salvo que ya
+        // estemos encadenando varios versículos tras una pulsación larga.
+        onSelectionChangeRef.current(applyGestureRange(gesture, gesture.anchor));
+        if (!multiModeRef.current) setOpen(null);
       }
       dragRef.current = null;
       // Se libera en el siguiente tick para que el lector no desplace la
@@ -201,6 +220,26 @@ export function BibleQuickCombo({
     }
   }
 
+  function scheduleLongPress(gesture: VerseGesture) {
+    gesture.timer = window.setTimeout(() => {
+      if (dragRef.current !== gesture) return;
+      gesture.timer = null;
+      if (multiModeRef.current) {
+        // Segunda pulsación larga: termina la selección y cierra el panel.
+        dragRef.current = null;
+        onInteractingChangeRef.current?.(false);
+        setOpen(null);
+        return;
+      }
+      // Primera pulsación larga: selecciona el versículo y deja el panel
+      // abierto para seguir eligiendo; otra pulsación larga lo cerrará.
+      multiModeRef.current = true;
+      gesture.pending = false;
+      gesture.moved = true;
+      onSelectionChangeRef.current(applyGestureRange(gesture, gesture.anchor));
+    }, LONG_PRESS_MS);
+  }
+
   function handleVersePointerDown(
     event: ReactPointerEvent<HTMLButtonElement>,
     verse: number,
@@ -209,13 +248,7 @@ export function BibleQuickCombo({
       if (!event.isPrimary) return;
       onInteractingChangeRef.current?.(true);
       const gesture = createGesture(event, verse, "touch");
-      gesture.timer = window.setTimeout(() => {
-        if (dragRef.current !== gesture || !gesture.pending) return;
-        gesture.timer = null;
-        gesture.pending = false;
-        gesture.moved = true;
-        onSelectionChangeRef.current(applyGestureRange(gesture, gesture.anchor));
-      }, 320);
+      scheduleLongPress(gesture);
       dragRef.current = gesture;
       return;
     }
@@ -223,8 +256,8 @@ export function BibleQuickCombo({
     event.preventDefault();
     onInteractingChangeRef.current?.(true);
     const gesture = createGesture(event, verse, "mouse");
+    scheduleLongPress(gesture);
     dragRef.current = gesture;
-    onSelectionChangeRef.current(applyGestureRange(gesture, verse));
   }
 
   function handleGridPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
@@ -264,6 +297,11 @@ export function BibleQuickCombo({
 
     const verse = verseAtPoint(event.clientX, event.clientY);
     if (verse == null || verse === gesture.last) return;
+    if (gesture.timer != null) {
+      // Al arrastrar ya no es una pulsación larga: es selección por arrastre.
+      window.clearTimeout(gesture.timer);
+      gesture.timer = null;
+    }
     gesture.moved = true;
     onSelectionChangeRef.current(applyGestureRange(gesture, verse));
   }
@@ -434,7 +472,10 @@ export function BibleQuickCombo({
                 type="button"
                 aria-label={`Todos los versículos de ${bookName} ${chapter}`}
                 aria-pressed={!isFiltering}
-                onClick={() => onSelectionChange([])}
+                onClick={() => {
+                  multiModeRef.current = false;
+                  onSelectionChange([]);
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] font-semibold transition ${
                   !isFiltering
                     ? "bg-accent-soft text-accent"
@@ -469,10 +510,12 @@ export function BibleQuickCombo({
                     aria-pressed={active}
                     title={`${active ? "Quitar" : "Seleccionar"} versículo ${verse} (arrastra para seleccionar varios)`}
                     onPointerDown={(event) => handleVersePointerDown(event, verse)}
+                    onContextMenu={(event) => event.preventDefault()}
                     onClick={(event) => {
                       // El puntero ya se gestiona con pointerdown/up; aquí solo teclado.
                       if (event.detail !== 0) return;
                       toggleVerse(verse);
+                      if (!multiModeRef.current) setOpen(null);
                     }}
                     className={`grid h-8 cursor-pointer touch-none select-none place-items-center rounded-lg text-xs font-semibold tabular-nums transition ${
                       active

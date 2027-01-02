@@ -79,27 +79,93 @@ test.describe("Responsive móvil", () => {
       await expect(selector.getByRole("button")).toHaveCount(32);
 
       const verse22 = page.getByRole("button", { name: "Versículo 22 de Génesis 32" });
-      const verse23 = page.getByRole("button", { name: "Versículo 23 de Génesis 32" });
       await verse22.scrollIntoViewIfNeeded();
       await verse22.tap();
-      await expect(verse22).toHaveAttribute("aria-pressed", "true");
+      // Pulsación corta: selecciona el versículo y cierra el desplegable.
+      await expect(selector).toBeHidden();
       await expect(page.locator("article p[data-verse]")).toHaveCount(1);
       await expect(page).toHaveURL(/\?v=22&filtrar=1#v22$/);
 
-      await verse23.tap();
-      await expect(page.locator("article p[data-verse]")).toHaveCount(2);
-      await expect(page).toHaveURL(/\?v=22-23&filtrar=1#v22$/);
+      await page.getByRole("button", { name: "Versículos: 1 de 32" }).tap();
+      await expect(selector).toBeVisible();
+      await expect(verse22).toHaveAttribute("aria-pressed", "true");
+      await page.getByRole("button", { name: "Versículos: 1 de 32" }).tap();
+      await expect(selector).toBeHidden();
 
-      await page.getByRole("button", { name: "Versículos: 2 de 32" }).tap();
-      await page.getByRole("button", { name: "Versículo 24 →" }).tap();
+      await page.getByRole("button", { name: "Versículo 23 →" }).tap();
       await expect(page.locator("article p[data-verse]")).toHaveCount(1);
-      await expect(page).toHaveURL(/v=24&filtrar=1#v24$/);
+      await expect(page).toHaveURL(/v=23&filtrar=1#v23$/);
 
       await page.getByRole("button", { name: "Ver capítulo completo" }).tap();
       await expect(page.locator("article p[data-verse]")).toHaveCount(32);
       await expect(page).toHaveURL(/\/biblia\/genesis\/32$/);
       await page.getByRole("button", { name: "Versículos: Todos (32)" }).tap();
+      await expect(selector).toBeVisible();
       await expect(verse22).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test("pulsación corta cierra el selector y pulsación larga mantiene la selección múltiple", async ({
+      page,
+    }) => {
+      await page.goto("/biblia/genesis/32", { waitUntil: "networkidle" });
+      const selector = page.getByRole("group", { name: "Versículos de Génesis 32" });
+      const trigger = (label: string) => page.getByRole("button", { name: label });
+      const verse = (number: number) =>
+        page.getByRole("button", { name: `Versículo ${number} de Génesis 32` });
+      const articleVerses = page.locator("article p[data-verse]");
+
+      await trigger("Versículos: Todos (32)").tap();
+      await expect(selector).toBeVisible();
+      await selector.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(200);
+
+      const client = await page.context().newCDPSession(page);
+      const centerOf = async (number: number) => {
+        const box = await verse(number).boundingBox();
+        expect(box).toBeTruthy();
+        return {
+          x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+          y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+        };
+      };
+      const longPress = async (number: number) => {
+        const point = await centerOf(number);
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: point.x, y: point.y, id: 1, radiusX: 2, radiusY: 2, force: 1 }],
+        });
+        await page.waitForTimeout(450);
+        await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await page.waitForTimeout(120);
+      };
+
+      // Toque corto: selecciona el 22 y cierra el panel.
+      await verse(22).tap();
+      await expect(selector).toBeHidden();
+      await expect(articleVerses).toHaveCount(1);
+      await expect(page).toHaveURL(/\?v=22&filtrar=1#v22$/);
+
+      // Reabrir y mantener pulsado el 23: el panel queda abierto.
+      await trigger("Versículos: 1 de 32").tap();
+      await expect(selector).toBeVisible();
+      await longPress(23);
+      await expect(selector).toBeVisible();
+      await expect(verse(23)).toHaveAttribute("aria-pressed", "true");
+      await expect(articleVerses).toHaveCount(2);
+      await expect(page).toHaveURL(/\?v=22-23&filtrar=1#v22$/);
+
+      // En modo múltiple, otro toque corto añade el 24 sin cerrar.
+      await verse(24).tap();
+      await expect(selector).toBeVisible();
+      await expect(verse(24)).toHaveAttribute("aria-pressed", "true");
+      await expect(articleVerses).toHaveCount(3);
+      await expect(page).toHaveURL(/\?v=22-24&filtrar=1#v22$/);
+
+      // Otra pulsación larga termina la selección y cierra el panel.
+      await longPress(24);
+      await expect(selector).toBeHidden();
+      await expect(articleVerses).toHaveCount(3);
+      await expect(trigger("Versículos: 3 de 32")).toBeVisible();
     });
 
     test("arrastrar con el dedo selecciona versículos seguidos y deslizar en vertical desplaza", async ({

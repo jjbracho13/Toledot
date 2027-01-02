@@ -44,7 +44,8 @@ test.describe("Biblia integrada", () => {
 
     const verse16 = page.getByRole("button", { name: "Versículo 16 de Juan 3" });
     await verse16.click();
-    await expect(verse16).toHaveAttribute("aria-pressed", "true");
+    // Pulsación corta: selecciona el versículo y cierra el desplegable.
+    await expect(selector).toBeHidden();
     await expect(page).toHaveURL(/\/biblia\/juan\/3\?v=16&filtrar=1#v16$/);
     await expect(page.locator("article p[data-verse]")).toHaveCount(1);
     await expect(page.locator("#v16")).toContainText(/Porque de tal manera amó Dios/i);
@@ -53,26 +54,30 @@ test.describe("Biblia integrada", () => {
     await expect(page.locator("main")).toContainText("mostrando solo el versículo 16");
 
     await page.getByRole("button", { name: "Versículos: 1 de 36" }).click();
+    await expect(selector).toBeVisible();
+    await expect(verse16).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Versículos: 1 de 36" }).click();
     await expect(selector).toBeHidden();
+
     await page.getByRole("button", { name: "Versículo 17 →" }).click();
     await expect(page).toHaveURL(/v=17&filtrar=1#v17$/);
     await expect(page.locator("article p[data-verse]")).toHaveCount(1);
     await expect(page.locator("#v17")).toContainText(/Porque no envió Dios a su Hijo/i);
     await page.getByRole("button", { name: "Versículos: 1 de 36" }).click();
-    await expect(page.getByRole("button", { name: "Versículo 16 de Juan 3" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    await expect(selector).toBeVisible();
+    await expect(verse16).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("button", { name: "Versículo 17 de Juan 3" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-
     await page.getByRole("button", { name: "Versículos: 1 de 36" }).click();
+    await expect(selector).toBeHidden();
+
     await page.getByRole("button", { name: "Ver capítulo completo" }).click();
     await expect(page).toHaveURL(/\/biblia\/juan\/3$/);
     await expect(page.locator("article p[data-verse]")).toHaveCount(36);
     await page.getByRole("button", { name: "Versículos: Todos (36)" }).click();
+    await expect(selector).toBeVisible();
     await expect(page.getByRole("button", { name: "Versículo 17 de Juan 3" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -92,13 +97,41 @@ test.describe("Biblia integrada", () => {
       page.getByRole("button", { name: `Versículo ${number} de Génesis 32` });
     const articleVerses = page.locator("article p[data-verse]");
 
-    // Tres versículos continuos: 22, 23 y 24. El filtro se aplica al instante.
+    const selectorTrigger = (label: string) =>
+      page.getByRole("button", { name: label });
+    const allToggle = page.getByRole("button", {
+      name: "Todos los versículos de Génesis 32",
+      exact: true,
+    });
+    const longPress = async (number: number) => {
+      const box = await verse(number).boundingBox();
+      expect(box).toBeTruthy();
+      if (!box) return;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(450);
+      await page.mouse.up();
+    };
+
+    // Pulsación corta: selecciona el versículo 22 y cierra el panel.
     await verse(22).click();
+    await expect(selector).toBeHidden();
     await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=22&filtrar=1#v22$/);
     await expect(articleVerses).toHaveCount(1);
-    await verse(23).click();
+
+    // Reabrir: el 22 sigue marcado. Una pulsación larga inicia la selección
+    // múltiple y mantiene el panel abierto para seguir eligiendo.
+    await selectorTrigger("Versículos: 1 de 32").click();
+    await expect(selector).toBeVisible();
+    await expect(verse(22)).toHaveAttribute("aria-pressed", "true");
+    await longPress(23);
+    await expect(selector).toBeVisible();
+    await expect(verse(23)).toHaveAttribute("aria-pressed", "true");
     await expect(articleVerses).toHaveCount(2);
+
+    // En modo de selección múltiple, un toque corto añade sin cerrar.
     await verse(24).click();
+    await expect(selector).toBeVisible();
     await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=22-24&filtrar=1#v22$/);
     await expect(articleVerses).toHaveCount(3);
     for (const number of [22, 23, 24]) {
@@ -115,13 +148,26 @@ test.describe("Biblia integrada", () => {
     await expect(page.getByRole("button", { name: "← Versículo 21" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Versículo 25 →" })).toBeVisible();
 
+    // Otra pulsación larga termina la selección y cierra el panel.
+    await longPress(23);
+    await expect(selector).toBeHidden();
+    await expect(articleVerses).toHaveCount(3);
+    await expect(selectorTrigger("Versículos: 3 de 32")).toBeVisible();
+
     // Versículos alternados: 22 y 25 (sin incluir 23 ni 24).
-    await page.getByRole("button", { name: "Todos los versículos de Génesis 32", exact: true }).click();
+    await selectorTrigger("Versículos: 3 de 32").click();
+    await allToggle.click();
+    await expect(selector).toBeVisible();
     await expect(page).toHaveURL(/\/biblia\/genesis\/32$/);
     await expect(articleVerses).toHaveCount(32);
-    await expect(page.getByRole("button", { name: "Versículos: Todos (32)" })).toBeVisible();
+    await expect(selectorTrigger("Versículos: Todos (32)")).toBeVisible();
     await verse(22).click();
+    await expect(selector).toBeHidden();
+    await selectorTrigger("Versículos: 1 de 32").click();
+    await expect(selector).toBeVisible();
+    await expect(verse(22)).toHaveAttribute("aria-pressed", "true");
     await verse(25).click();
+    await expect(selector).toBeHidden();
     await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=22(?:,|%2C)25&filtrar=1#v22$/);
     await expect(articleVerses).toHaveCount(2);
     await expect(page.locator("article #v22")).toBeVisible();
@@ -132,19 +178,23 @@ test.describe("Biblia integrada", () => {
     await expect(page.locator("#v25")).toHaveAttribute("data-highlighted", "true");
     await expect(page.locator("main")).toContainText("los versículos 22 y 25");
     await expect(page.locator("main")).toContainText("mostrando solo los versículos 22 y 25");
+
+    await selectorTrigger("Versículos: 2 de 32").click();
+    await expect(selector).toBeVisible();
     await expect(verse(22)).toHaveAttribute("aria-pressed", "true");
-    await expect(verse(23)).toHaveAttribute("aria-pressed", "false");
     await expect(verse(25)).toHaveAttribute("aria-pressed", "true");
 
-    // Al volver a pulsar un versículo se quita y el filtro se actualiza.
+    // Al volver a pulsar un versículo se quita, se cierra y el filtro se actualiza.
     await verse(22).click();
-    await expect(verse(22)).toHaveAttribute("aria-pressed", "false");
+    await expect(selector).toBeHidden();
     await expect(page.locator("main")).toContainText("mostrando solo el versículo 25");
     await expect(articleVerses).toHaveCount(1);
     await expect(page).toHaveURL(/\/biblia\/genesis\/32\?v=25&filtrar=1#v25$/);
-    await page.getByRole("button", { name: "Todos los versículos de Génesis 32", exact: true }).click();
+    await selectorTrigger("Versículos: 1 de 32").click();
+    await expect(selector).toBeVisible();
+    await allToggle.click();
     await expect(articleVerses).toHaveCount(32);
-    await expect(page.getByRole("button", { name: "Versículos: Todos (32)" })).toBeVisible();
+    await expect(selectorTrigger("Versículos: Todos (32)")).toBeVisible();
 
     // Arrastrar el cursor sobre la rejilla selecciona los versículos seguidos.
     const box22 = await verse(22).boundingBox();
@@ -307,21 +357,26 @@ test.describe("Biblia integrada", () => {
     await expect(verse1).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("button", { name: "Versículo 22 de Éxodo 3" })).toBeVisible();
 
-    // El primer toque inicia la selección con ese versículo y filtra al instante.
+    // El primer toque inicia la selección con ese versículo, filtra al instante
+    // y cierra el desplegable.
     await verse1.click();
-    await expect(verse1).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("group", { name: "Versículos de Éxodo 3" })).toBeHidden();
     await expect(page.locator("#v1")).toBeVisible();
     await expect(page.locator("#v2")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Versículos: 1 de 22" })).toBeVisible();
 
-    // Un segundo toque añade otro versículo a la selección múltiple.
+    // Al reabrirlo se ve el versículo marcado y un segundo toque añade otro.
+    await page.getByRole("button", { name: "Versículos: 1 de 22" }).click();
+    await expect(verse1).toHaveAttribute("aria-pressed", "true");
     await verse2.click();
+    await expect(page.getByRole("group", { name: "Versículos de Éxodo 3" })).toBeHidden();
     await expect(page.locator("#v1")).toBeVisible();
     await expect(page.locator("#v2")).toBeVisible();
     await expect(page.locator("#v3")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Versículos: 2 de 22" })).toBeVisible();
 
     // «Todos» restaura el capítulo completo.
+    await page.getByRole("button", { name: "Versículos: 2 de 22" }).click();
     await allToggle.click();
     await expect(page.locator("#v1")).toBeVisible();
     await expect(page.locator("#v22")).toBeVisible();
