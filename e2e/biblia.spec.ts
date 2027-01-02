@@ -390,19 +390,44 @@ test.describe("Biblia integrada", () => {
 
     // En el lector, la selección de un versículo se copia y se comparte sola.
     await page.goto("/biblia/juan/14?v=6&filtrar=1#v6");
-    const footer = page.locator("article footer");
-    await expect(footer.locator("p").first()).toContainText("Texto bíblico");
-    const shareBar = footer.locator("> div").filter({ has: page.getByRole("button", { name: "Copiar versículo" }) });
+    const article = page.locator("article");
+    const footer = article.locator(":scope > footer");
+    const attribution = article
+      .locator(":scope > p")
+      .filter({ hasText: "Texto bíblico:" });
+    const filterNotice = article
+      .locator(":scope > div")
+      .filter({ hasText: "Filtro activo:" });
+    const shareBar = footer
+      .locator(":scope > div")
+      .filter({ has: page.getByRole("button", { name: "Copiar versículo" }) });
+    await expect(attribution).toContainText("Texto bíblico");
+    await expect(filterNotice).toBeVisible();
     await expect(shareBar).toBeVisible();
-    const footerOrder = await footer.evaluate((element) => {
-      const paragraph = element.querySelector("p");
-      const bar = element.querySelector(":scope > div");
+    const readerOrder = await article.evaluate((element) => {
+      const children = Array.from(element.children);
+      const filter = children.find((child) =>
+        child.textContent?.includes("Filtro activo:"),
+      );
+      const text = children.find(
+        (child) =>
+          child.tagName === "P" && child.textContent?.includes("Texto bíblico:"),
+      );
+      const footer = children.find((child) => child.tagName === "FOOTER");
+      const lastVerse = Array.from(element.querySelectorAll("[data-verse]")).at(-1);
       return {
-        paragraphTop: paragraph?.getBoundingClientRect().top ?? 0,
-        barTop: bar?.getBoundingClientRect().top ?? 0,
+        filterTop: filter?.getBoundingClientRect().top ?? 0,
+        textTop: text?.getBoundingClientRect().top ?? 0,
+        textBottom: text?.getBoundingClientRect().bottom ?? 0,
+        footerTop: footer?.getBoundingClientRect().top ?? 0,
+        lastVerseBottom: lastVerse?.getBoundingClientRect().bottom ?? 0,
+        textRightBeforeFooter: text?.nextElementSibling === footer,
       };
     });
-    expect(footerOrder.barTop).toBeGreaterThan(footerOrder.paragraphTop);
+    expect(readerOrder.filterTop).toBeGreaterThan(readerOrder.lastVerseBottom);
+    expect(readerOrder.textTop).toBeGreaterThan(readerOrder.filterTop);
+    expect(readerOrder.textBottom).toBeLessThanOrEqual(readerOrder.footerTop);
+    expect(readerOrder.textRightBeforeFooter).toBe(true);
 
     const copyButton = page.getByRole("button", { name: "Copiar versículo" });
     await copyButton.click();

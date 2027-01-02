@@ -145,42 +145,6 @@ export function BibleChapterReader({
           />
         </div>
 
-        {isFiltering && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
-            <p>
-              <strong className="text-fg">Filtro activo:</strong> mostrando solo{" "}
-              {formatVerseSelectionLabel(selected)} de {book.name} {chapter}.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              {firstSelected > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setSelected([firstSelected - 1])}
-                  className="font-semibold text-accent hover:underline"
-                >
-                  ← Versículo {firstSelected - 1}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSelected([])}
-                className="font-semibold text-accent hover:underline"
-              >
-                Ver capítulo completo
-              </button>
-              {lastSelected < verses.length && (
-                <button
-                  type="button"
-                  onClick={() => setSelected([lastSelected + 1])}
-                  className="font-semibold text-accent hover:underline"
-                >
-                  Versículo {lastSelected + 1} →
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
         <div className="space-y-1">
           {visibleVerses.map(({ verse, text }) => {
             const highlighted = isFiltering
@@ -219,15 +183,49 @@ export function BibleChapterReader({
           })}
         </div>
 
-        <footer className="mt-8 border-t border-line/70 pt-5">
-          <p className="text-[11px] leading-relaxed text-muted/80">
-            Texto bíblico: {BIBLE_ATTRIBUTION}.{" "}
-            <Link href="/biblia" className="underline hover:text-accent">
-              Ver todos los libros
-            </Link>
-            .
-          </p>
-        </footer>
+        {isFiltering && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/30 px-3 py-2 text-xs text-muted">
+            <p>
+              <strong className="text-fg">Filtro activo:</strong> mostrando solo{" "}
+              {formatVerseSelectionLabel(selected)} de {book.name} {chapter}.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {firstSelected > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setSelected([firstSelected - 1])}
+                  className="font-semibold text-accent hover:underline"
+                >
+                  ← Versículo {firstSelected - 1}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelected([])}
+                className="font-semibold text-accent hover:underline"
+              >
+                Ver capítulo completo
+              </button>
+              {lastSelected < verses.length && (
+                <button
+                  type="button"
+                  onClick={() => setSelected([lastSelected + 1])}
+                  className="font-semibold text-accent hover:underline"
+                >
+                  Versículo {lastSelected + 1} →
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <p className="mt-5 text-[11px] leading-relaxed text-muted/80">
+          Texto bíblico: {BIBLE_ATTRIBUTION}.{" "}
+          <Link href="/biblia" className="underline hover:text-accent">
+            Ver todos los libros
+          </Link>
+          .
+        </p>
       </article>
     </>
   );
